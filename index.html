@@ -1,0 +1,1458 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="theme-color" content="#f6f6f6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content=".log">
+<title>.log — app</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Sustituto provisorio de Ufficio Mono (igual que en la web) -->
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;800&display=swap" rel="stylesheet">
+<style>
+  /* tipografías de la web de .log (chiaracastagna.github.io/web-.log-ch) */
+  @font-face{font-family:"PP Valve";src:url("fonts/valve-200.otf") format("opentype");font-weight:200;font-display:swap}
+  @font-face{font-family:"PP Valve";src:url("fonts/valve-500.otf") format("opentype");font-weight:500;font-display:swap}
+  @font-face{font-family:"PP Valve";src:url("fonts/valve-800.otf") format("opentype");font-weight:800;font-display:swap}
+  @font-face{font-family:Karla;src:url("fonts/karla.ttf") format("truetype");font-weight:200 800;font-display:swap}
+  @font-face{font-family:Num;src:url("fonts/valve-200.otf") format("opentype");font-weight:100 349;unicode-range:U+30-39;font-display:swap}
+  @font-face{font-family:Num;src:url("fonts/valve-500.otf") format("opentype");font-weight:350 649;unicode-range:U+30-39;font-display:swap}
+  @font-face{font-family:Num;src:url("fonts/valve-800.otf") format("opentype");font-weight:650 900;unicode-range:U+30-39;font-display:swap}
+  @font-face{font-family:"MADE Outer Sans";src:url("fonts/made-outer-sans-300.woff") format("woff");font-weight:300;font-display:swap}
+  @font-face{font-family:"MADE Outer Sans";src:url("fonts/made-outer-sans-400.woff") format("woff");font-weight:400;font-display:swap}
+  @font-face{font-family:"MADE Outer Sans";src:url("fonts/made-outer-sans-500.woff") format("woff");font-weight:500;font-display:swap}
+  @font-face{font-family:"MADE Outer Sans";src:url("fonts/made-outer-sans-600-800.woff") format("woff");font-weight:600 800;font-display:swap}
+</style>
+<style>
+  :root{
+    --bg:#f6f6f6;
+    --line:#9a9a9a;
+    --blue:#0033ff;
+    --mono:"Num","MADE Outer Sans","JetBrains Mono",ui-monospace,monospace;
+    --titulo:"PP Valve","MADE Outer Sans",sans-serif;
+    --parrafo:"Num","Karla",system-ui,sans-serif;
+    --azul:#085cf0;
+    --sel-bg:#d0ffa4; --sel-fg:#085cf0; --sel-sombra:0 14px 22px -6px rgba(1,27,127,.45); --sel:#bfd9fd;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden;font-family:var(--mono);background:var(--bg);overscroll-behavior:none}
+
+  /* en el celular la app ocupa toda la pantalla */
+  #app{position:fixed;inset:0;background:var(--bg);overflow:hidden}
+
+  /* en la compu se muestra dentro de un teléfono de 430 × 932 */
+  body.desk{background:#d9d9d9}
+  body.desk #app{inset:auto;left:50%;top:50%;width:430px;height:932px;
+    transform:translate(-50%,-50%) scale(var(--k,1));border-radius:56px;
+    box-shadow:0 0 0 10px #111,0 30px 80px rgba(0,0,0,.25)}
+
+  .screen{position:absolute;inset:0;display:none;background:var(--bg)}
+  .screen.on{display:block}
+  svg{display:block;width:100%;height:100%}
+
+  .grid line{stroke:var(--line);stroke-width:.6;vector-effect:non-scaling-stroke}
+
+  /* módulos de la grilla: se prenden y se apagan de golpe, sin fundidos (como en la web) */
+  .mod{fill:var(--blue);opacity:0;animation:mod .9s linear forwards}
+  @keyframes mod{0%,99.9%{opacity:1}100%{opacity:0}}
+
+  .logo .pz{fill:var(--blue)}
+  .logo .tx rect{fill:#fff}
+  .logo .tx text{font-family:"PP Valve",var(--mono);font-weight:500;font-size:40px;fill:#fff;letter-spacing:0}
+  .logo.anim .pz,.logo.anim .tx{opacity:0;animation:pz .01s linear forwards}
+  @keyframes pz{from,to{opacity:1}}
+
+  /* botón comenzar: un módulo ancho de la grilla, azul con letra blanca */
+  .btn{cursor:pointer}
+  .btn polygon{fill:var(--blue)}
+  .btn text{font-family:var(--mono);font-weight:500;font-size:18px;fill:#fff;letter-spacing:.06em;pointer-events:none}
+  .btn:hover polygon,.btn:active polygon{fill:var(--sel-bg)}
+  .btn:hover text,.btn:active text{fill:var(--sel-fg)}
+  .btn:focus{outline:none}
+  .btn.anim{opacity:0;animation:pz .01s linear forwards}
+
+  /* ---------- lugares ---------- */
+  #lugares,#guardados{overflow-y:auto;overflow-x:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  #lugares::-webkit-scrollbar,#guardados::-webkit-scrollbar{display:none}
+  #lugares svg,#guardados svg{height:auto}
+  .lugar{cursor:pointer}
+  .lugar text{font-family:var(--mono);font-weight:600;font-size:14px;fill:#085cf0}
+  /* hover (o toque en el celu): la foto pasa a color, de golpe como el resto */
+  .lugar .color{opacity:0}
+  .lugar:hover .color,.lugar:active .color,.lugar:focus-visible .color{opacity:1}
+  .lugar:focus{outline:none}
+  .lugar.con-ficha{cursor:pointer}
+  .lugar .fecha{font-weight:400;font-size:12px}
+  /* flecha: cuadrado azul con el < blanco */
+  .flecha{cursor:pointer}
+  .flecha rect{fill:#085cf0}
+  .flecha path{fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:square;stroke-linejoin:miter}
+  .flecha:active rect{fill:#0040b8}
+  .flecha:focus{outline:none}
+
+  /* filtros: módulos de la fila 1 de la grilla, como el menú de la web */
+  .chips .bg{fill:#f0f0f0}
+  .chip{cursor:pointer}
+  .chip polygon{fill:#f0f0f0;stroke:none}
+  .chip text{font-family:var(--mono);font-size:13px;font-weight:500;letter-spacing:.04em;fill:#848484;pointer-events:none}
+  .chip:hover polygon,.chip:focus-visible polygon{stroke:#222;stroke-width:1}
+  .chip.on polygon{fill:var(--sel-bg);stroke:none}
+  .chip.on text{fill:var(--sel-fg)}
+  .chip:focus{outline:none}
+
+  /* ---------- ficha de un lugar ---------- */
+  #ficha{overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+  #ficha::-webkit-scrollbar{display:none}
+  #ficha-svg{position:absolute;left:0;top:0;width:100%;height:auto}
+  .fc{position:relative;width:430px;margin-left:var(--ox,0px);min-height:932px;padding:69px 0 130px}
+  .fc-img{display:block;width:394px;height:186px;margin-left:18px;border-radius:12px;object-fit:cover}
+  .fc h1{margin:16px 24px 0;font:400 21px/25px var(--mono);letter-spacing:.05em;color:#085cf0}
+  .fc h2{margin:6px 24px 0;font:400 16px/20px var(--mono);letter-spacing:.05em;color:#085cf0}
+  .fc-fecha{margin:3px 24px 0;font:400 11px/15px var(--mono);color:#6195f2}
+  .fc-texto{margin:44px 26px 0 24px;font:400 16px/20px var(--mono);letter-spacing:.05em;color:#000}
+  .fc-texto p+p{margin-top:20px}
+  .fc-btn{display:block;width:362px;height:55px;margin:29px 0 0 28px;border:0;border-radius:12px;background:#085cf0;color:#fff;
+    font:500 14px var(--mono);letter-spacing:.04em;text-transform:uppercase;cursor:pointer}
+  .fc-btn:hover,.fc-btn:active{background:var(--sel-bg);color:var(--sel-fg)}
+
+  /* ---------- recorrido: mapa interactivo del parque (lógica tipo Google Maps) ---------- */
+  #recorrido{background:#f6f6f6;overflow:hidden}
+  #rc-svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+  #rc-svg.arrastra{cursor:grabbing}
+  #rc-svg .mz{fill:none;stroke:#9a9a9a;stroke-width:.8;vector-effect:non-scaling-stroke}
+  #rc-svg .pq{fill:#fff;stroke:#9a9a9a;stroke-width:.8;vector-effect:non-scaling-stroke}
+  #rc-svg .ed{fill:#ececec;stroke:#9a9a9a;stroke-width:.8;vector-effect:non-scaling-stroke}
+  #rc-svg .cam{fill:none;stroke:#085cf0;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+  #rc-svg .ruta{fill:none;stroke:#011b7f;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 9;vector-effect:non-scaling-stroke}
+  #rc-svg .halo{fill:#a1c1f9;fill-opacity:.35;stroke:#085cf0;stroke-opacity:.35;stroke-width:1;vector-effect:non-scaling-stroke}
+  #rc-svg .calle{font:400 9px var(--mono);fill:#8a8a8a;letter-spacing:.06em}
+  #rc-svg .yo circle.punto{fill:#085cf0;stroke:#fff;stroke-width:3}
+  #rc-svg .yo.sim{cursor:move}
+  #rc-svg .pv rect{fill:#fff;stroke:#085cf0;stroke-width:2.5}
+  #rc-svg .pv text{font:600 11px var(--mono);fill:#085cf0}
+  #rc-svg .pv.rec rect{fill:#085cf0}
+  #rc-svg .pv{animation:aparece-pv .35s cubic-bezier(.2,1.6,.4,1) both}
+  @keyframes aparece-pv{from{transform:scale(0)}to{transform:scale(1)}}
+  #rc-svg .pv{transform-box:fill-box;transform-origin:center}
+  .rc-cab{position:absolute;left:0;right:0;top:0;padding:64px calc(var(--ox,0px) + 24px) 14px;pointer-events:none;
+    background:linear-gradient(#f6f6f6 75%,rgba(246,246,246,0))}
+  .rc-cab h1{font:400 21px/25px var(--mono);letter-spacing:.05em;color:#085cf0}
+  .rc-cab h2{margin-top:4px;font:400 16px/20px var(--mono);letter-spacing:.05em;color:#085cf0}
+  #rc-fuente{margin-top:6px;font:400 11px/15px var(--mono);color:#6195f2}
+  #rc-centrar{position:absolute;right:calc(var(--ox,0px) + 16px);top:76px;width:44px;height:44px;border:1px solid #085cf0;border-radius:50%;
+    background:#fff;display:grid;place-items:center;cursor:pointer;z-index:2}
+  #rc-centrar svg{width:22px;height:22px;fill:none;stroke:#085cf0;stroke-width:2;stroke-linecap:round}
+  #rc-card{position:absolute;left:calc(var(--ox,0px) + 16px);width:398px;max-width:calc(100% - 32px);bottom:88px;z-index:2;
+    background:#fff;border:1px solid #085cf0;padding:12px 14px;font:400 13px/18px var(--mono);color:#000}
+  #rc-card b{display:block;font-weight:600;color:#085cf0}
+  #rc-card .dist{color:#6195f2}
+  #rc-card button{margin-top:10px;width:100%;height:42px;border:0;border-radius:10px;background:#085cf0;color:#fff;
+    font:500 13px var(--mono);letter-spacing:.04em;text-transform:uppercase;cursor:pointer}
+
+  /* ---------- MANIFIESTO (como en la web: todo azul, letra blanca; sin fotos y el scroll lo hace la persona) ---------- */
+  #manifiesto{background:#0033ff;color:#fff;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  #manifiesto::-webkit-scrollbar{display:none}
+  .mf-txt{width:430px;max-width:100%;margin-left:var(--ox,0px);padding:96px 24px 150px}
+  .mf-txt > p{margin:0 0 1.5em;font:500 22px/1.2 var(--mono);text-transform:uppercase;color:#fff}
+  .mf-txt > p b{font-weight:700}
+  .mf-txt > p.mf-ult{margin-bottom:0}
+  /* en el manifiesto la barra de estado va en blanco */
+  body.r-manifiesto #estado{color:#fff;background:#0033ff}
+  body.r-manifiesto #estado svg{fill:#fff}
+  body.r-manifiesto #estado rect[stroke]{stroke:#fff}
+
+  /* ---------- INDEX (como en la web): fila que se pinta de azul como una cortina y la foto aparece al lado ---------- */
+  #index{background:#fff;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  #index::-webkit-scrollbar{display:none}
+  .ix{list-style:none;width:430px;max-width:100%;margin:0 0 0 var(--ox,0px);padding:84px 16px 150px;font-family:var(--mono);color:var(--blue)}
+  .ix li{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 7.4em 7em;column-gap:.4em;align-items:center;padding:16px 2px 14px;border-bottom:1px solid var(--blue);font-size:13px;font-weight:300;cursor:pointer;outline:none;-webkit-user-select:none;user-select:none}
+  .ix li::before{content:"";position:absolute;inset:-1px 0;background:var(--sel-bg);clip-path:inset(0 0 100% 0);transition:clip-path .45s cubic-bezier(.19,1,.22,1)}
+  .ix li.on::before{clip-path:inset(0 0 0 0)}
+  .ix li.on span{color:var(--sel-fg)}
+  .ix li.sale::before{clip-path:inset(100% 0 0 0)}
+  .ix li span{position:relative;transition:color .2s;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:10px}
+  .ix li span:last-child{text-align:right;padding-right:0}
+  .ix-foto{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:3;overflow:hidden;will-change:transform;transition:width .5s cubic-bezier(.19,1,.22,1),height .5s cubic-bezier(.19,1,.22,1)}
+  .ix-capa{position:absolute;inset:0;overflow:hidden;clip-path:inset(100% 0 0 0);transition:clip-path .55s cubic-bezier(.19,1,.22,1)}
+  .ix-capa.in{clip-path:inset(0 0 0 0)}
+  .ix-capa img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;transform:scale(1.12);transition:transform .9s cubic-bezier(.19,1,.22,1)}
+  .ix-capa.in img{transform:scale(1)}
+
+  /* ---------- SISTEMA TIPOGRÁFICO DE LA WEB ----------
+     títulos: PP Valve 800 · textos largos: Karla (números en Valve) · interfaz: MADE Outer Sans */
+  .mf-txt > p{font:800 18px/1.25 var(--titulo) !important;letter-spacing:0 !important}
+  .mf-txt > p b{font-weight:800}
+  .fc h1,.rc-cab h1{font:800 24px/1.15 var(--titulo) !important;letter-spacing:0 !important;text-transform:uppercase}
+  .fc h2,.rc-cab h2{font:500 14px/1.3 var(--mono) !important;letter-spacing:.04em !important;text-transform:uppercase}
+  .fc-fecha,#rc-fuente{font:400 12px var(--mono) !important;letter-spacing:.06em}
+  .fc-texto{font:400 16px/1.35 var(--parrafo) !important;letter-spacing:0 !important}
+  .fc-texto p+p{margin-top:16px}
+  #rc-card{font:400 13px/1.45 var(--parrafo)}
+  #rc-card b{font:800 15px var(--titulo);text-transform:uppercase}
+  .lugar text{font-family:var(--titulo);font-weight:800;letter-spacing:0}
+  .lugar .fecha{font-family:var(--mono);font-weight:400}
+  .ix{font-family:var(--mono)}
+  .ix li{font-size:13px;font-weight:400}
+  .ix li span{font-family:"MADE Outer Sans","JetBrains Mono",monospace}
+  .ix li span:first-child{white-space:normal;overflow:visible;line-height:1.15}
+  /* mapa: igual que la web */
+  .mp-etq b{font-family:var(--titulo);font-weight:800;letter-spacing:.01em}
+  #mapa-epoca button{font-family:var(--titulo) !important;font-weight:800 !important;letter-spacing:0 !important}
+  .mf-chips button{font-size:13px;font-family:var(--parrafo) !important;font-weight:500 !important;text-transform:none !important;letter-spacing:0 !important}
+  #mapa-lugares button,#mapa-lugares li,.mp-ayuda,.mf-checks button,.mf-checks button *,.mf-cuenta{font-family:var(--parrafo) !important;font-weight:200 !important;letter-spacing:0 !important}
+  .mf-plegar span,.mp-panel h2,#mapa-cartel b{font-family:var(--titulo) !important;font-weight:800 !important;letter-spacing:0 !important}
+  .mp-med-card header span{font-family:var(--titulo);font-weight:800}
+
+  /* ---------- GUARDADOS: carpetitas, una por pantalla, scroll vertical ---------- */
+  #carpetas{background:#fff;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  #carpetas::-webkit-scrollbar{display:none}
+  .cp-lista{width:430px;max-width:100%;margin-left:var(--ox,0px);padding:70px 0 120px;display:flex;flex-direction:column;align-items:center;gap:26px}
+  .cp-tit{align-self:flex-start;margin:0 0 4px 45px;font:800 26px/1 var(--titulo);text-transform:uppercase;color:var(--azul)}
+  .cp-car{position:relative;width:340px;height:300px}
+  .cp-car > svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
+  .cp-car .borde{fill:#fff;stroke:#000;stroke-width:1}
+  .cp-car .solapa line{stroke:#fff;stroke-width:.8;opacity:.75}
+  .cp-foto{position:absolute;left:52px;top:46px;width:236px;height:168px;object-fit:cover;filter:grayscale(1)}
+  .cp-car h3{position:absolute;left:12px;right:12px;top:220px;text-align:center;font:700 16px/1.1 "MADE Outer Sans","JetBrains Mono",sans-serif;color:var(--azul)}
+  .cp-car p{position:absolute;left:12px;right:12px;top:241px;text-align:center;font:300 13px/1.2 "MADE Outer Sans","JetBrains Mono",sans-serif;color:var(--azul)}
+  .cp-ir{position:absolute;right:8px;bottom:9px;border:0;padding:3px 5px;background:#ffdfe3;color:var(--azul);font:400 10px "MADE Outer Sans","JetBrains Mono",sans-serif;cursor:pointer}
+  .cp-ir:hover,.cp-ir:active{background:var(--sel-bg);color:var(--sel-fg)}
+
+  /* ficha y recorrido de la Penitenciaría: todo en MADE Outer Sans */
+  #ficha,#ficha *,#recorrido .rc-cab *,#rc-card,#rc-card *,#rc-svg text{font-family:"MADE Outer Sans","JetBrains Mono",sans-serif !important}
+  #ficha .fc-texto{font-weight:300 !important;font-size:15px !important;line-height:1.4 !important}
+
+  .mf-ir{display:block;width:100%;height:55px;margin-top:12px;border:1px solid #fff;border-radius:12px;background:#fff;color:#0033ff;
+    font:500 14px var(--mono);letter-spacing:.04em;text-transform:uppercase;cursor:pointer}
+  .mf-ir:hover,.mf-ir:active{background:var(--sel-bg);border-color:var(--sel-bg);color:var(--sel-fg)}
+  /* ---------- PERFIL: mis visitas, avance y pendientes ---------- */
+  #perfil{background:#fff;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  #perfil::-webkit-scrollbar{display:none}
+  .pf{width:430px;max-width:100%;margin-left:var(--ox,0px);padding:70px 24px 130px;font-family:"MADE Outer Sans","JetBrains Mono",sans-serif;color:var(--azul)}
+  .pf-tit{font:800 26px/1 var(--titulo);text-transform:uppercase}
+  .pf-sub{margin-top:6px;font-size:12px;font-weight:300}
+  .pf-avance{display:flex;align-items:baseline;gap:8px;margin-top:26px}
+  .pf-avance b{font:800 54px/1 var(--titulo)}
+  .pf-avance span{font-size:13px}
+  .pf-avance i{font-style:normal}
+  .pf-mods{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;margin-top:12px}
+  .pf-mods i{height:22px;background:#f0f0f0;clip-path:polygon(18% 0,100% 0,82% 100%,0 100%)}
+  .pf-mods i.on{background:var(--sel-bg)}
+  .pf h2{display:flex;justify-content:space-between;align-items:baseline;margin:34px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--azul);
+    font:500 12px var(--mono);letter-spacing:.06em;text-transform:uppercase}
+  .pf h2 small{font:300 10px var(--mono);letter-spacing:.02em;text-transform:none;color:#6195f2}
+  .pf-vis{display:grid;grid-template-columns:86px 1fr;gap:12px;align-items:center;padding:8px 0;border-bottom:.8px solid #d9d9d9}
+  .pf-vis img{width:86px;height:58px;object-fit:cover;filter:grayscale(1)}
+  .pf-vis b{display:block;font-size:13px;font-weight:700}
+  .pf-vis span{display:block;margin-top:3px;font-size:11px;font-weight:300;color:#333}
+  .pf-vis em{display:inline-block;margin-top:5px;padding:2px 5px;background:var(--sel-bg);font-style:normal;font-size:10px}
+  .pf-vacio{padding:14px;border:1px dashed var(--azul);font-size:12px;font-weight:300;line-height:1.45;color:#333}
+  .pf-pend{list-style:none}
+  .pf-pend li{display:grid;grid-template-columns:1fr auto;gap:10px;padding:10px 0;border-bottom:.8px solid #d9d9d9;cursor:pointer}
+  .pf-pend li:hover,.pf-pend li:active{background:var(--sel-bg)}
+  .pf-pend b{font-size:13px;font-weight:500}
+  .pf-pend span{display:block;font-size:11px;font-weight:300;color:#333}
+  .pf-pend i{align-self:center;font-style:normal;font-size:12px;white-space:nowrap}
+  .pf-borrar{margin-top:26px;border:0;background:none;padding:0;font:300 11px var(--mono);color:#9a9a9a;text-decoration:underline;cursor:pointer}
+
+  #rc-svg{-webkit-user-select:none;user-select:none}
+  /* ---------- HABITÁCULO (versión celu del de la web) ---------- */
+  #habitaculo{background:#fff;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  #habitaculo::-webkit-scrollbar{display:none}
+  .hab{width:430px;max-width:100%;margin-left:var(--ox,0px);padding:66px 24px 130px;font-family:"MADE Outer Sans","JetBrains Mono",sans-serif;color:var(--azul)}
+  .hab-foto{display:block;width:100%;height:190px;object-fit:cover;border-radius:12px}
+  .hab h1{margin-top:16px;font:800 26px/1 var(--titulo);text-transform:uppercase}
+  .hab-aca{display:inline-block;margin-top:10px;padding:5px 8px;background:var(--sel-bg);font-size:12px;color:var(--sel-fg)}
+  .hab-txt{margin-top:14px;font:400 14px/1.4 var(--parrafo);color:#111}
+  .hab-mapa{display:block;width:100%;height:46px;margin-top:16px;border:0;border-radius:10px;background:var(--azul);color:#fff;font:500 13px "MADE Outer Sans",monospace;letter-spacing:.04em;text-transform:uppercase;cursor:pointer}
+  .hab-mapa:hover,.hab-mapa:active{background:var(--sel-bg);color:var(--sel-fg)}
+  .hab h2{margin:32px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--azul);font:500 12px var(--mono);letter-spacing:.06em;text-transform:uppercase}
+  .hab-meses{list-style:none}
+  .hab-meses li{display:grid;grid-template-columns:48px 1fr auto;align-items:center;padding:9px 0;border-bottom:.8px solid #d9d9d9;font-size:13px}
+  .hab-meses span{font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.06em;color:#6195f2}
+  .hab-meses li.hoy{background:var(--sel-bg);padding-left:6px;padding-right:6px;font-weight:700}
+  .hab-meses i{font-style:normal;font-size:10px;text-transform:uppercase;letter-spacing:.06em}
+  .hab-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+  .hab-cal span,.hab-cal button{display:flex;align-items:center;justify-content:center;aspect-ratio:1;font:300 13px "MADE Outer Sans",monospace;color:#b0b0b0;border:0;background:none;padding:0}
+  .hab-cal .ds{aspect-ratio:auto;padding-bottom:4px;font-size:10px;font-weight:500;color:var(--azul);text-transform:uppercase}
+  .hab-cal button{font-weight:700;font-size:14px;color:var(--azul);cursor:pointer}
+  .hab-cal button.on{background:var(--sel-bg);color:var(--sel-fg)}
+  .hab-cal button.fuera{color:#c4c4c4;font-weight:300}
+  .hab-ley{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 6px}
+  .hab-ley button{border:0;padding:5px 12px 5px 10px;font:500 10px/1 "MADE Outer Sans",monospace;text-transform:uppercase;letter-spacing:.05em;color:var(--azul);background:var(--t,#ececec);
+    clip-path:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%);cursor:pointer}
+  .hab-ley .todo{color:#fff}
+  .hab-ley.filtra button:not(.on){opacity:.35}
+  .hab-dia{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;padding:14px 0;border-top:1.5px solid var(--azul);scroll-margin-top:60px}
+  .hab-dia:last-child{border-bottom:1.5px solid var(--azul)}
+  .hab-num{display:block;font:800 40px/.85 var(--titulo)}
+  .hab-dsem{display:block;margin-top:6px;font-size:11px;font-weight:300;color:#111}
+  .hab-dia.on .hab-num{color:#111}
+  .hab-dia ul{list-style:none;display:grid;gap:8px;align-content:start}
+  .hab-dia li{display:grid;grid-template-columns:44px 1fr;gap:8px;align-items:start;font-size:12.5px;color:#111}
+  .hab-dia li b{font-weight:500;color:var(--azul)}
+  .hab-dia li i{grid-column:2;justify-self:start;margin-top:3px;padding:3px 9px 3px 7px;font-style:normal;font-size:9px;text-transform:uppercase;letter-spacing:.05em;color:var(--azul);background:var(--t);
+    clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}
+  .hab-dia li.fuera,.hab-dia.fuera{display:none}
+  .hab-dia li i{display:none}
+  .cp-car.cp-hab .cp-foto{filter:none}
+
+  #rc-svg .hab-pin{cursor:pointer}
+  #rc-svg .hab-pin rect{fill:#ffd8de;stroke:#ff8fa3;stroke-width:1.5}
+  #rc-svg .hab-pin text{font:700 11px "MADE Outer Sans",sans-serif !important;fill:var(--azul);letter-spacing:.06em}
+  #rc-svg .hab-pin text.sub{font-weight:300 !important;font-size:9px !important;letter-spacing:.04em}
+  #rc-svg .hab-pin:hover rect,#rc-svg .hab-pin:active rect{fill:var(--sel-bg);stroke:var(--sel-fg)}
+  /* pantalla "girá el teléfono" antes de visualizar un punto */
+  .girar{position:absolute;inset:0;z-index:8;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+    font-family:"MADE Outer Sans","JetBrains Mono",sans-serif;color:var(--azul);animation:girar-in .35s ease both}
+  .girar[hidden]{display:none}
+  @keyframes girar-in{from{opacity:0}to{opacity:1}}
+  .girar-ic{width:150px;height:150px;fill:none;stroke:var(--azul);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+  .girar-ic .tel{animation:girar-tel 2.4s cubic-bezier(.65,0,.35,1) infinite;transform-box:fill-box;transform-origin:center}
+  @keyframes girar-tel{0%,25%{transform:rotate(0)}50%,75%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+  .girar-t{font:800 24px var(--titulo);text-transform:uppercase}
+  .girar-s{font-size:12px;font-weight:300}
+  .girar-x{position:absolute;top:56px;right:20px;width:40px;height:40px;border:1px solid var(--azul);border-radius:50%;background:#fff;color:var(--azul);font:300 24px/1 sans-serif;cursor:pointer}
+  /* video del punto: aparece después de "girá el teléfono" */
+  .rc-video{position:absolute;inset:0;z-index:10;background:#000;overflow:hidden}
+  .rc-video[hidden]{display:none}
+  .rc-video video{position:absolute;left:50%;top:50%;width:100%;height:100%;transform:translate(-50%,-50%);object-fit:contain;background:#000}
+  /* si la pantalla sigue vertical (compu o celu con la rotación bloqueada) el video se ve acostado */
+  .rc-video.girado video{transform:translate(-50%,-50%) rotate(90deg)}
+  .rc-video .girar-x{z-index:2;background:rgba(255,255,255,.92)}
+  .rc-video video{pointer-events:none}
+  /* barra de estado del teléfono: solo en la compu (en el celu ya está la del sistema) */
+  #estado{display:none;position:absolute;left:0;right:0;top:0;height:54px;z-index:9;pointer-events:none;
+    font:600 17px -apple-system,"SF Pro Text","Helvetica Neue",Arial,sans-serif;color:#000}
+  body.desk #estado{display:block}
+  body.desk.r-lugares #estado{background:#fff}
+  body.desk.r-lugares.r-mapa #estado{background:transparent}
+  body.desk.r-lugares.r-manifiesto #estado{background:#0033ff}
+  #estado .hora{position:absolute;left:28px;top:20px;letter-spacing:-.01em}
+  #estado svg{position:absolute;top:24px;fill:#000;width:auto;height:auto}
+
+  /* ---------- MAPA 3D ---------- */
+  #mapa{background:#fff}
+#mapa:focus{outline:none}
+  #mapa-canvas{position:absolute;inset:0}
+  #mapa-canvas canvas{display:block;cursor:grab}
+  #mapa-canvas canvas:active{cursor:grabbing}
+  #mapa-etiquetas{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+  .mp-etq{position:absolute;left:0;top:0;pointer-events:auto;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:6px 10px;background:var(--blue);color:#fff;border:0;font:500 13px var(--mono);text-transform:uppercase;text-align:left;cursor:pointer;white-space:nowrap}
+  .mp-etq span{font-weight:400;font-size:12px;text-transform:none;opacity:.8}
+  .mp-etq b{font-family:var(--titulo);font-weight:800;letter-spacing:.01em}
+  .mp-etq{transition:scale .18s ease, translate .18s ease, box-shadow .18s ease, background .15s, color .15s;transform-origin:50% 100%}
+  .mp-etq:hover,.mp-etq.sel{background:var(--sel-bg);color:var(--sel-fg);scale:1.08;translate:0 -6px;box-shadow:var(--sel-sombra);z-index:5}
+  .mp-etq:active{scale:1.02;translate:0 -1px;box-shadow:0 4px 10px -4px rgba(1,27,127,.45)}
+  .mp-pin{background:var(--sel-bg);color:var(--sel-fg);cursor:default}
+  .mp-etq[hidden]{display:none}
+  /* aportes del blog: punto rojo; al pasar el mouse, quién y qué */
+  .mp-aporte{position:absolute;left:0;top:0;width:22px;height:22px;padding:0;border:0;background:none;pointer-events:auto;cursor:pointer}
+  .mp-aporte i{position:absolute;left:5px;top:5px;width:12px;height:12px;border-radius:50%;background:#d0ffa4;box-shadow:0 0 0 2px #fff,0 0 0 3px #d0ffa4;transition:transform .15s}
+  .mp-aporte:hover i,.mp-aporte:focus-visible i{transform:scale(1.25)}
+  .mp-aporte span{position:absolute;left:26px;top:50%;transform:translateY(-50%);display:none;flex-direction:column;gap:2px;padding:6px 10px;background:#fff;border:1px solid #d0ffa4;font:13px/1.3 var(--mono);color:#011b7f;white-space:nowrap;text-align:left}
+  .mp-aporte span b{font-weight:500;color:#d0ffa4;text-transform:uppercase;letter-spacing:.04em}
+  .mp-aporte:hover span,.mp-aporte:focus-visible span{display:flex}
+  .mp-aporte:focus{outline:none}
+  /* si un cartel se corre hacia arriba para no pisar a otro, una línea fina lo une a su lugar */
+  .mp-etq::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:var(--dy,0px);background:var(--blue);pointer-events:none}
+  .mp-pin i{font-style:normal;opacity:.8}
+  .mp-panel{position:absolute;left:24px;top:40px;width:300px;background:#fff;border:1px solid var(--blue);font-family:var(--mono);z-index:3}
+  .mp-panel h2{margin:0;padding:10px 14px;background:#0027b3;color:#fff;font:500 14px var(--mono);text-transform:uppercase;letter-spacing:.04em}
+  #mapa-buscar{display:flex;border-bottom:1px solid var(--blue)}
+  #mapa-buscar input{flex:1;min-width:0;border:0;padding:10px 12px;font:14px var(--mono);outline:none}
+  #mapa-buscar button{border:0;border-left:1px solid var(--blue);background:#fff;color:var(--blue);padding:0 12px;font:500 13px var(--mono);text-transform:uppercase;cursor:pointer}
+  #mapa-buscar button:hover{background:var(--sel-bg);color:var(--sel-fg)}
+  #mapa-msg{padding:8px 12px;font-size:13px;color:#555;min-height:14px;border-bottom:1px solid #d9d9d9}
+  #mapa-msg i{font-style:normal;color:#999}
+  #mapa-lugares{list-style:none;margin:0;padding:6px 0;max-height:212px;overflow-y:auto;scrollbar-width:thin}   /* con más lugares, la lista scrollea y el panel no crece */
+  #mapa-lugares button{display:block;width:100%;text-align:left;border:0;background:none;padding:4px 14px;font:13px var(--mono);color:#011b7f;cursor:pointer}
+  #mapa-lugares button:hover,#mapa-lugares button.sel{background:var(--sel-bg);color:var(--sel-fg)}
+  #mapa-lugares button::before{content:"■ ";color:var(--blue)}
+  #mapa-lugares button:hover::before,#mapa-lugares button.sel::before{color:var(--sel-fg)}
+  .mp-ayuda{padding:8px 14px 10px;font-size:12px;color:#888;border-top:1px solid #d9d9d9;line-height:1.5}
+  /* filtros: casilla aparte debajo del panel de búsqueda */
+  #mapa-filtros{position:absolute;left:-1px;top:calc(100% + 12px);width:calc(100% + 2px);background:#fff;border:1px solid var(--blue);font-family:var(--mono);color:#011b7f}
+  .mf-plegar{display:flex;justify-content:space-between;align-items:center;width:100%;padding:10px 14px;border:0;background:#ffd8de;color:var(--blue);font:500 14px var(--mono);text-transform:uppercase;letter-spacing:.04em;text-align:left;cursor:pointer}
+  
+  .mf-plegar i{font-style:normal;font-weight:400;font-size:18px;line-height:1}
+  .mf-plegar i::before{content:"−"}
+  #mapa-filtros.cerrado .mf-plegar i::before{content:"+"}
+  #mapa-filtros.cerrado .mf-cuerpo,#mapa-filtros.cerrado .mf-pie{display:none}
+  .mf-cuerpo{max-height:min(240px, max(120px, calc(100vh - 640px)));overflow-y:auto;padding:2px 12px 0}
+  .mf-tit{margin:12px 0 8px;font-size:12px;color:#8a8a8a;text-transform:uppercase;letter-spacing:.08em}
+  .mf-chips{display:flex;flex-wrap:wrap;gap:6px}
+  .mf-chips button{padding:6px 10px;border:1px solid var(--blue);background:#fff;color:var(--blue);font:500 13px var(--mono);text-transform:uppercase;letter-spacing:.04em;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+  .mf-chips button[aria-pressed="true"]{background:#ffd8de;border-color:#ffd8de;color:var(--blue)}
+  #mapa-epoca button{font-family:var(--titulo) !important;font-weight:800 !important;letter-spacing:0 !important}
+  .mf-chips button{font-family:var(--parrafo) !important;font-weight:500 !important;text-transform:none !important;letter-spacing:0 !important;font-size:13px}
+  .mf-chips button:hover,.mf-chips button[aria-pressed="true"]:hover{background:var(--sel-bg);color:var(--sel-fg);border-color:var(--sel-bg)}
+  .mf-checks button{display:flex;justify-content:space-between;align-items:center;width:100%;padding:4px 0;border:0;background:none;font:13px var(--mono);color:#011b7f;text-align:left;cursor:pointer;transition:color .15s}
+  .mf-checks button:hover{color:var(--blue)}
+  .mf-checks{display:grid;grid-template-columns:1fr 1fr;column-gap:14px}
+  .mf-checks i{order:2;display:flex;align-items:center;justify-content:center;width:16px;height:16px;border:1px solid var(--blue);background:#fff;transition:background .15s}
+  .mf-checks button[aria-pressed="true"] i{background:#ffd8de;border-color:#ffd8de}
+  .mf-checks button[aria-pressed="true"] i::after{content:"";width:8px;height:4px;border:solid var(--blue);border-width:0 0 1.5px 1.5px;transform:translateY(-1px) rotate(-45deg)}
+  .mf-pie{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 0 0;padding:8px 12px;border-top:1px solid #d9d9d9;font-size:12px;color:#888}
+  .mf-todos{padding:0;border:0;background:none;color:var(--blue);font:500 12px var(--mono);text-transform:uppercase;letter-spacing:.04em;cursor:pointer}
+  .mf-todos:hover{text-decoration:underline}
+  #mapa-lugares button.fuera{opacity:.35}
+  #mapa-tip{position:absolute;pointer-events:none;padding:3px 7px;background:#fff;border:1px solid #9a9a9a;font:13px var(--mono);color:#333;white-space:nowrap}
+  .mp-hab{position:absolute;left:0;top:0;pointer-events:auto;display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin-top:-10px;padding:8px 12px;border:0;background:var(--blue);color:#fff;font-family:var(--mono);text-transform:uppercase;cursor:pointer;white-space:nowrap;box-shadow:0 6px 18px rgba(1,27,127,.25)}
+  .mp-hab::after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-8px;border:8px solid transparent;border-bottom:0;border-top-color:var(--blue)}
+  .mp-hab b{font-weight:600;font-size:14px;letter-spacing:.06em}
+  .mp-hab span{font-weight:300;font-size:12px;letter-spacing:.06em;opacity:.9}
+  .mp-hab:hover{background:var(--sel-bg);color:var(--sel-fg)}.mp-hab:hover::after{border-top-color:#011b7f}
+  #mapa-cargando{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:14px var(--mono);color:var(--blue);text-transform:uppercase}
+  .mp-cred{position:absolute;right:84px;top:10px;bottom:auto !important;font:11px var(--mono);color:#999}
+  #mapa-epoca{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);display:flex;border:1px solid var(--blue);background:#fff;z-index:3;box-shadow:0 2px 0 #011b7f}
+  #mapa-epoca button{min-width:110px;padding:12px 22px;border:0;background:#fff;color:var(--blue);font:500 14px var(--mono);text-transform:uppercase;letter-spacing:.08em;cursor:pointer;transition:background .25s,color .25s}
+  #mapa-epoca button + button{border-left:1px solid var(--blue)}
+  #mapa-epoca button:hover{background:var(--sel-bg);color:var(--sel-fg)}
+  #mapa-epoca button.on{background:var(--sel-bg);color:var(--sel-fg)}
+  #mapa-ctl{position:absolute;right:24px;bottom:40px;display:flex;flex-direction:column;align-items:center;gap:10px;z-index:3}
+  .mc-grupo{display:flex;flex-direction:column;border:1px solid var(--blue);background:#fff;box-shadow:0 2px 0 #011b7f}
+  .mc-grupo .mc-b{border:0;box-shadow:none}
+  .mc-grupo .mc-b + .mc-b{border-top:1px solid #d9d9d9}
+  .mc-b{width:42px;height:42px;display:flex;align-items:center;justify-content:center;padding:0;border:1px solid var(--blue);background:#fff;color:var(--blue);font:400 16px/1 var(--mono);cursor:pointer;box-shadow:0 2px 0 #011b7f;transition:background .2s,color .2s}
+  .mc-b:hover{background:var(--sel-bg);color:var(--sel-fg)}
+  .mc-b:active{background:var(--blue);color:#fff}
+  .mc-b:focus-visible{outline:2px solid #d0ffa4;outline-offset:2px}
+  .mc-txt{font:500 14px var(--mono);letter-spacing:.06em}
+  #mc-norte{border-radius:50%}
+  #mc-edif .ed-alto{transition:transform .35s ease;transform-origin:12px 20px}
+  #mc-edif[aria-pressed="true"]{background:var(--sel-bg);color:var(--sel-fg)}
+  #mc-edif[aria-pressed="true"] .ed-alto{transform:scaleY(.35)}
+  /* panel de ubicaciones plegable hacia el costado */
+  .mp-panel{transition:transform .45s cubic-bezier(.65,0,.35,1)}
+  .mp-panel.plegado{transform:translateX(calc(-100% - 24px))}
+  .mp-plegar{position:absolute;top:-1px;left:calc(100% + 1px);z-index:1;width:30px;height:var(--tabh,44px);padding:0;border:1px solid var(--blue);border-left:0;background:var(--blue);color:#fff;font:400 20px/1 var(--mono);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .2s}
+  .mp-plegar:hover{background:var(--sel-bg);color:var(--sel-fg)}
+  .mp-plegar span{display:inline-block;transition:transform .45s}
+  .mp-panel.plegado .mp-plegar span{transform:rotate(180deg)}
+  .mp-panel h2{position:relative;z-index:2}   /* la barra tapa la parte del logo que se mete adentro: las puntas salen del borde */
+  .mc-tour-fila{position:relative;display:flex;align-items:center}
+  #mc-tour{position:relative}
+  /* espera: una barrita debajo del botón se completa hasta que el recorrido vuelve solo */
+  #mc-tour::after{content:"";position:absolute;left:-1px;bottom:-7px;height:3px;width:0;background:var(--blue);pointer-events:none}
+  #mc-tour.espera::after{width:var(--p,0%)}
+  #mc-tour-txt{display:none;position:absolute;right:52px;white-space:nowrap;padding:4px 8px;background:#fff;border:1px solid var(--blue);font:13px var(--mono);color:#011b7f;text-transform:uppercase;letter-spacing:.04em;pointer-events:none}
+  #mc-tour .ic-play, #mc-tour.pausado .ic-pausa{display:none}
+  #mc-tour.pausado .ic-play{display:block}
+  #mc-tour.pausado{background:var(--sel-bg);color:var(--sel-fg)}
+  #mapa-cartel{position:absolute;left:50%;bottom:96px;transform:translate(-50%, 10px);display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 28px 18px;background:rgba(255,255,255,.92);border:1px solid var(--blue);color:#011b7f;font-family:var(--mono);text-align:center;pointer-events:none;opacity:0;transition:opacity .9s ease, transform .9s ease;z-index:3;max-width:min(560px, 80vw)}
+  #mapa-cartel.on{opacity:1;transform:translate(-50%, 0)}
+  #mapa-cartel small{font-size:12px;letter-spacing:.2em;color:#5a7cf0}
+  #mapa-cartel b{font-weight:500;font-size:18px;text-transform:uppercase;letter-spacing:.06em;color:var(--blue)}
+  #mapa-cartel span{font-size:13px}
+  #mc-aguja{transition:transform .05s linear}
+  #mapa-escala{position:absolute;left:24px;bottom:28px;display:flex;flex-direction:column;align-items:flex-start;gap:3px;font:13px var(--mono);color:#011b7f;pointer-events:none;z-index:3}
+  #mapa-escala i{display:block;height:6px;border:1.5px solid #011b7f;border-top:0;box-sizing:border-box;min-width:10px}
+  /* medidas: hover sobre el edificio → botón "ver alturas y m²" → ficha + cotas rosas */
+  .mp-med-btn{position:absolute;left:0;top:0;z-index:19;pointer-events:auto;display:flex;align-items:center;gap:8px;padding:7px 12px;background:#fff;border:1px solid var(--blue);color:var(--blue);font:500 13px var(--mono);text-transform:uppercase;letter-spacing:.06em;cursor:pointer;white-space:nowrap;box-shadow:0 2px 0 #011b7f}
+  .mp-med-btn:hover{background:var(--sel-bg);color:var(--sel-fg)}
+  .mp-med-btn i{font-style:normal;color:#d0ffa4}
+  .mp-med-card{position:absolute;left:0;top:0;z-index:20;pointer-events:auto;width:270px;background:#fff;border:1px solid var(--blue);box-shadow:0 2px 0 #011b7f;font-family:var(--mono);color:#011b7f}
+  .mp-med-card header{display:flex;justify-content:space-between;align-items:center;height:34px;padding-left:12px;background:var(--blue);color:#fff;font:500 13px var(--mono);text-transform:uppercase;letter-spacing:.06em}
+  .mp-med-card header button{height:100%;width:40px;border:0;border-left:1px solid rgba(255,255,255,.35);background:none;color:#fff;font:19px var(--mono);cursor:pointer}
+  .mp-med-card header button:hover{background:var(--sel-bg);color:var(--sel-fg)}
+  .mp-med-card dl{margin:0}
+  .mp-med-card dl div{display:grid;grid-template-columns:1fr auto;border-top:1px solid #d9d9d9;font-size:13px}
+  .mp-med-card dt,.mp-med-card dd{padding:8px 12px}
+  .mp-med-card dt{border-right:1px solid #d9d9d9}
+  .mp-med-card dl div:first-child{border-top:0}
+  .mp-med-card dt{color:#011b7f}
+  .mp-med-card dd{margin:0;font-weight:500;color:var(--blue)}
+  .mp-med-card dd.falta{font-weight:400;color:#9a9a9a}
+  .mp-med-card p{margin:0;padding:8px 12px 10px;border-top:1px solid #d9d9d9;font-size:12px;line-height:1.4;color:#888}
+  .mp-cota{position:absolute;left:0;top:0;pointer-events:none;padding:3px 7px;background:#d0ffa4;color:var(--blue);font:500 13px var(--mono);white-space:nowrap}
+  .mp-med-btn[hidden],.mp-med-card[hidden],.mp-cota[hidden]{display:none !important}
+  /* línea de tiempo: arrastrar el año y aparecen los edificios que existían */
+  #mapa-linea{position:absolute;left:24px;right:96px;bottom:12px;z-index:3;padding:4px 14px 6px;background:rgba(255,255,255,.85);font-family:var(--mono);color:#000}
+  .ml-pista{position:relative;height:40px;cursor:pointer;touch-action:none;user-select:none}
+  .ml-regla{position:absolute;left:0;right:0;top:26px;height:14px;border:1.5px solid #000;border-bottom:0}
+  .ml-marcas{position:absolute;left:0;right:0;top:26px}
+  .ml-marcas i{position:absolute;top:0;width:1px;height:5px;background:#000}
+  .ml-marcas i.s{height:9px}
+  .ml-marcas span{position:absolute;top:13px;left:50%;transform:translateX(-50%);font-size:12px;color:#777}
+  .ml-mango{position:absolute;top:0;bottom:0;width:24px;margin-left:-12px;padding:0;border:0;background:none;cursor:grab;touch-action:none}
+  .ml-mango::before{content:"";position:absolute;left:11px;top:16px;bottom:0;width:2px;background:var(--sel-bg)}
+  .ml-mango span{position:absolute;left:50%;top:2px;transform:translateX(-50%);padding:2px 6px;background:var(--sel-bg);color:var(--sel-fg);font:500 13px var(--mono);white-space:nowrap}
+  .ml-mango:focus{outline:0}
+  .ml-mango:focus-visible span{outline:2px solid #000;outline-offset:1px}
+  #mapa-linea.en-antes .ml-mango{opacity:.35}
+  #mapa-linea.en-antes .ml-mango span{visibility:hidden}
+  .ml-ext{display:flex;justify-content:space-between;margin-top:2px;font-size:13px}
+  #mapa-epoca{bottom:96px}
+  #mapa-escala{bottom:96px}
+  #mapa-cartel{bottom:160px}
+  .mp-cred{bottom:78px}
+  #mapa.sb-on #mapa-linea{right:calc(var(--sbw) + 120px)}
+  #mapa{--sbw:clamp(420px,42vw,760px)}
+  
+    #mapa-linea{left:8px;right:8px;bottom:8px;padding:6px 10px 4px}
+    #mapa #mapa-epoca{bottom:88px}
+    #mapa.sb-on #mapa-linea{right:8px}
+  
+   .mp-panel{left:8px;right:8px;top:8px;width:auto} .mp-panel.plegado{transform:translateX(calc(-100% - 8px))} .mp-plegar{height:38px} #mapa-lugares,.mp-ayuda{display:none}
+    .mp-cred{display:none} #mapa-epoca{bottom:16px} #mapa-ctl{right:8px;bottom:auto;top:150px;gap:8px} #mapa-cartel{bottom:auto;top:200px;padding:10px 16px 12px} #mapa-cartel b{font-size:16px} #mc-tour-txt{display:none} .mp-etq{transition:opacity .6s} #mapa.con-cartel .mp-etq{opacity:0;pointer-events:none} .mc-b{width:38px;height:38px} #mapa-escala{left:8px;bottom:auto;top:150px} #mapa-epoca button{min-width:90px;padding:10px 16px} 
+
+  /* app: todo lo de abajo queda por encima de la barra de secciones */
+  #mapa .mp-panel{left:calc(var(--ox,0px) + 8px);right:auto;top:60px;width:414px;max-width:calc(100% - 16px)}
+  #mapa #mapa-linea{bottom:84px}
+  #mapa #mapa-epoca{bottom:164px}
+  #mapa #mapa-ctl{top:236px}
+  #mapa #mapa-escala{top:236px}
+  #mapa #mapa-cartel{top:236px}
+  #mapa .mp-panel{z-index:4}
+  /* "ver alturas" y "comenzar recorrido", uno abajo del otro sobre el edificio */
+  .mp-med-acc{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:stretch;gap:6px;pointer-events:auto}
+  .mp-med-acc[hidden]{display:none !important}
+  .mp-med-acc .mp-med-btn{position:static}
+  .mp-rec-btn{background:var(--blue);color:#fff}
+  .mp-rec-btn i{color:#fff}
+  .mp-rec-btn:disabled{background:#fff;color:#9a9a9a;border-color:#9a9a9a;box-shadow:none;cursor:default}
+  .mp-rec-btn:disabled i{color:#9a9a9a}
+
+  /* barra de abajo */
+  #tabbar{position:absolute;left:calc(var(--ox,0px) + 16px);width:403px;height:105px;top:calc(100% - 73px);
+    background:#fff;border-radius:16px;box-shadow:0 -2px 18px rgba(0,0,0,.08);display:none;z-index:5}
+  body.r-lugares #tabbar{display:block}
+  #tabbar button{position:absolute;top:14px;width:48px;height:48px;border:0;background:none;border-radius:50%;
+    display:grid;place-items:center;cursor:pointer;color:#757575}
+  #tabbar button svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  /* sección actual y hover: círculo celeste con el ícono azul */
+  #tabbar button.on,#tabbar button:hover{background:var(--sel-bg);color:var(--sel-fg)}
+  #tabbar button:focus{outline:none}
+
+  /* la pantalla nueva sube desde abajo y se superpone (como en la web) */
+  .screen.entra{z-index:3}
+  /* la foto gira sobre su propio centro */
+  .foto{transform-box:fill-box;transform-origin:50% 50%}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="estado" aria-hidden="true">
+    <span class="hora">9:41</span>
+    <svg style="left:340px" width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx=".8"/><rect x="5" y="5.5" width="3" height="6.5" rx=".8"/><rect x="10" y="3" width="3" height="9" rx=".8"/><rect x="15" y="0" width="3" height="12" rx=".8"/></svg>
+    <svg style="left:364px" width="17" height="12" viewBox="0 0 17 12"><path d="M8.5 2.2c2.4 0 4.6.9 6.3 2.5l1.2-1.2C14 1.5 11.4.5 8.5.5S3 1.5 1 3.5l1.2 1.2C3.9 3.1 6.1 2.2 8.5 2.2zm0 3.4c1.5 0 2.9.6 4 1.6l1.2-1.2c-1.4-1.3-3.2-2.1-5.2-2.1s-3.8.8-5.2 2.1l1.2 1.2c1.1-1 2.5-1.6 4-1.6zm0 3.4c.6 0 1.2.2 1.6.6L8.5 11.3 6.9 9.6c.4-.4 1-.6 1.6-.6z"/></svg>
+    <svg style="left:387px" width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="22" height="12" rx="3.5" fill="none" stroke="#000" opacity=".4"/><rect x="2" y="2" width="19" height="9" rx="2"/><path d="M24 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2z" opacity=".4"/></svg>
+  </div>
+  <section class="screen on" id="inicio" aria-label="Inicio">
+    <svg id="hero" aria-hidden="false"></svg>
+  </section>
+  <section class="screen" id="manifiesto" aria-label="Manifiesto">
+    <div class="mf-txt">
+      <p><b>.log</b> es una nueva forma de explorar la memoria de la ciudad. Un archivo vivo que transforma el patrimonio en una experiencia de exploración, encuentro y descubrimiento._</p>
+      <p>La ciudad que conocemos está construida sobre otra que ya no está. Palacios, cárceles, iglesias y pabellones que se demolieron, dejaron un hueco y siguen presentes en los nombres, en las plazas y en lo que contaron nuestros abuelos._</p>
+      <button class="mf-ir" type="button" id="mf-ir">Comenzar</button>
+    </div>
+  </section>
+  <section class="screen" id="lugares" aria-label="Lugares">
+    <svg id="lugares-svg"></svg>
+  </section>
+  <section class="screen" id="guardados" aria-label="Guardados">
+    <svg id="guardados-svg"></svg>
+  </section>
+  <section class="screen" id="ficha" aria-label="Parque Las Heras">
+    <article class="fc">
+      <img class="fc-img" src="img/ficha-parque-las-heras.png" alt="Parque Las Heras hoy">
+      <h1>Parque Las Heras</h1>
+      <h2>Penitenciaría Nacional</h2>
+      <p class="fc-fecha">[1877–1962]</p>
+      <div class="fc-texto">
+        <p>Donde hoy se encuentra el Parque Las Heras, funcionó la Penitenciaría Nacional entre 1877 y 1962.</p>
+        <p>Fue una de las cárceles más importantes de Buenos Aires, diseñada bajo un sistema de vigilancia y aislamiento.</p>
+        <p>Tras su demolición, el terreno se transformó progresivamente en un espacio verde público.</p>
+        <p>Hoy, donde antes había muros y encierro, hay caminos, árboles y lugares de encuentro.</p>
+        <p>Recorré el parque y descubrí las huellas de su pasado.</p>
+      </div>
+      <button class="fc-btn" type="button" id="iniciar">Iniciar recorrido</button>
+    </article>
+  </section>
+  <section class="screen" id="recorrido" aria-label="Recorrido por el Parque Las Heras">
+    <svg id="rc-svg" aria-label="Mapa del Parque Las Heras"></svg>
+    <div class="rc-cab">
+      <h1>Parque Las Heras</h1>
+      <h2>Recorrido</h2>
+      <p id="rc-fuente"></p>
+    </div>
+    <button id="rc-centrar" type="button" aria-label="Volver a mi ubicación"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+    <div id="rc-card" aria-live="polite"></div>
+  </section>
+  <section class="screen" id="perfil" aria-label="Mi .log">
+    <div class="pf">
+      <h1 class="pf-tit">Mi .log</h1>
+      <p class="pf-sub">Tu registro de lugares recorridos</p>
+      <div class="pf-avance"><b id="pf-n">0</b><span>de <i id="pf-tot">8</i> lugares visitados</span></div>
+      <div class="pf-mods" id="pf-mods" aria-hidden="true"></div>
+      <h2>Mis visitas</h2>
+      <div id="pf-visitas"></div>
+      <h2>Pendientes <small id="pf-orden"></small></h2>
+      <ol class="pf-pend" id="pf-pend"></ol>
+      <button type="button" class="pf-borrar" id="pf-borrar">Borrar mis visitas</button>
+    </div>
+  </section>
+  <section class="screen" id="habitaculo" aria-label="Habitáculo">
+    <div class="hab">
+      <img class="hab-foto" src="img/habitaculo.jpg" alt="El habitáculo de .log en el Parque Las Heras">
+      <h1>Habitáculo</h1>
+      <p class="hab-aca">Este mes: <b>Parque Las Heras</b> · noviembre 2026</p>
+      <p class="hab-txt">Un espacio itinerante que cambia de lugar cada mes. Adentro están las editoriales mensuales, y funciona como punto de encuentro con charlas, proyecciones y actividades sobre la memoria urbana._</p>
+      <button type="button" class="hab-mapa" id="hab-mapa">Ver en el mapa</button>
+      <h2>Dónde está cada mes</h2>
+      <ol class="hab-meses">
+        <li><span>Oct</span>Plaza Lavalle</li>
+        <li class="hoy"><span>Nov</span>Parque Las Heras<i>ahora</i></li>
+        <li><span>Dic</span>Parque Tres de Febrero</li>
+        <li><span>Ene</span>Obelisco</li>
+        <li><span>Feb</span>Museo MARQ</li>
+        <li><span>Mar</span>Plaza San Martín</li>
+      </ol>
+      <h2>Cronograma de noviembre</h2>
+      <div class="hab-cal" id="hab-cal"></div>
+      <ul class="hab-ley" id="hab-ley"></ul>
+      <div id="hab-dias"></div>
+    </div>
+  </section>
+  <section class="screen" id="carpetas" aria-label="Lugares guardados">
+    <div class="cp-lista" id="cp-lista"></div>
+  </section>
+  <section class="screen" id="index" aria-label="Index">
+    <ol class="ix" id="ix"></ol>
+    <div class="ix-foto" id="ix-foto" aria-hidden="true"></div>
+  </section>
+  <div id="girar" class="girar" role="dialog" aria-modal="true" aria-label="Girá el teléfono" hidden>
+    <button type="button" class="girar-x" aria-label="Cerrar">×</button>
+    <svg class="girar-ic" viewBox="0 0 120 120" aria-hidden="true">
+      <g class="tel"><rect x="44" y="30" width="32" height="60" rx="6"/><line x1="55" y1="36" x2="65" y2="36"/></g>
+      <path d="M22 48 A40 40 0 0 1 48 22"/><path d="M48 22 l-10 -2 M48 22 l-4 9"/>
+      <path d="M98 72 A40 40 0 0 1 72 98"/><path d="M72 98 l10 2 M72 98 l4 -9"/>
+    </svg>
+    <p class="girar-t">Girá el teléfono</p>
+    <p class="girar-s" id="girar-s">para visualizar el punto</p>
+  </div>
+  <div id="rc-video" class="rc-video" role="dialog" aria-modal="true" aria-label="Video del punto de visualización" hidden>
+    <button type="button" class="girar-x" aria-label="Cerrar video">×</button>
+    <video src="video/recorrido-penitenciaria.mp4" playsinline preload="metadata" controlslist="nodownload nofullscreen" disablepictureinpicture></video>
+  </div>
+  <section class="screen" id="mapa" aria-label="Mapa" tabindex="-1">
+  <div id="mapa-canvas"><div id="mapa-cargando">cargando mapa…</div></div>
+  <div id="mapa-etiquetas"></div>
+  <div id="mapa-tip" hidden></div>
+  <div class="mp-panel">
+    <button type="button" class="mp-plegar" aria-label="Ocultar panel de ubicaciones" aria-expanded="true" title="Ocultar panel"><span>‹</span></button>
+    <h2>Mapa · Buenos Aires</h2>
+    <form id="mapa-buscar" autocomplete="off"><input name="q" placeholder="Callao 1200 · Corrientes y Callao"><button>Ir</button></form>
+    <div id="mapa-msg"></div>
+    <ul id="mapa-lugares">
+      <li><button data-id="iglesia-san-nicolas-de-bari">Iglesia San Nicolás de Bari</button></li>
+      <li><button data-id="pabellon-argentino">Pabellón Argentino</button></li>
+      <li><button data-id="palacio-miro">Palacio Miró</button></li>
+      <li><button data-id="palacio-unzue">Palacio Unzué</button></li>
+      <li><button data-id="penitenciaria-nacional">Penitenciaría Nacional</button></li>
+    </ul>
+    <div class="mp-ayuda">un dedo: mover · dos dedos: zoom y girar</div>
+    <!-- filtros: casilla aparte, debajo del panel (se pliega con él) -->
+    <div id="mapa-filtros" class="cerrado">
+      <button type="button" class="mf-plegar" aria-expanded="false" aria-controls="mf-cuerpo"><span>Filtros</span><i aria-hidden="true"></i></button>
+      <div class="mf-cuerpo" id="mf-cuerpo">
+        <p class="mf-tit">Tipo</p>
+        <div class="mf-chips">
+          <button type="button" data-f="tipo:edificio">Edificios</button>
+          <button type="button" data-f="tipo:parque">Parques y plazas</button>
+          <button type="button" data-f="tipo:monumento">Monumentos</button>
+          <button type="button" data-f="tipo:iglesia">Iglesias</button>
+        </div>
+        <p class="mf-tit">Uso original</p>
+        <div class="mf-checks">
+          <button type="button" data-f="uso:residencial"><i></i>Residencial</button>
+          <button type="button" data-f="uso:institucional"><i></i>Institucional</button>
+          <button type="button" data-f="uso:religioso"><i></i>Religioso</button>
+          <button type="button" data-f="uso:exposiciones"><i></i>Exposiciones</button>
+        </div>
+        <div class="mf-pie"><span class="mf-cuenta"></span><button type="button" class="mf-todos">ver todos</button></div>
+      </div>
+    </div>
+  </div>
+  <div id="mapa-epoca" role="group" aria-label="Época">
+    <button type="button" data-e="antes">antes</button><button type="button" data-e="hoy" class="on">hoy</button>
+  </div>
+  <div id="mapa-linea" aria-label="Línea de tiempo">
+    <div class="ml-pista">
+      <div class="ml-regla" aria-hidden="true"></div>
+      <div class="ml-marcas" aria-hidden="true"></div>
+      <button type="button" class="ml-mango" role="slider" aria-label="Año" aria-valuemin="1700" aria-valuemax="2026" aria-valuenow="2026"><span>2026</span></button>
+    </div>
+    <div class="ml-ext" aria-hidden="true"><span>1700</span><span>2026</span></div>
+  </div>
+  <div id="mapa-cartel" aria-live="polite"></div>
+  <div id="mapa-ctl" aria-label="Controles del mapa">
+    <div class="mc-tour-fila"><span id="mc-tour-txt">recorrido</span>
+      <button type="button" id="mc-tour" class="mc-b" title="Pausar recorrido" aria-label="Pausar recorrido">
+        <svg class="ic-pausa" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="6" y="5" width="4" height="14" fill="currentColor"/><rect x="14" y="5" width="4" height="14" fill="currentColor"/></svg>
+        <svg class="ic-play" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 4.5 L19 12 L7 19.5 Z" fill="currentColor"/></svg>
+      </button>
+    </div>
+    <button type="button" id="mc-norte" class="mc-b" title="Brújula: poner el norte arriba" aria-label="Norte arriba">
+      <svg id="mc-aguja" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 2 L16 12 L12 10.5 L8 12 Z" fill="#f72342"/><path d="M12 22 L16 12 L12 13.5 L8 12 Z" fill="#9aa9d6"/></svg>
+    </button>
+    <div class="mc-grupo">
+      <button type="button" id="mc-mas" class="mc-b" title="Acercar (+)" aria-label="Acercar">+</button>
+      <button type="button" id="mc-menos" class="mc-b" title="Alejar (−)" aria-label="Alejar">−</button>
+    </div>
+    <button type="button" id="mc-dim" class="mc-b mc-txt" title="Ver en 2D (plano)" aria-pressed="false">2D</button>
+    <button type="button" id="mc-edif" class="mc-b" title="Bajar edificios" aria-label="Bajar edificios" aria-pressed="false">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path class="ed-alto" d="M4 20V9h5v11M9 20V4h6v16M15 20v-8h5v8"/><path d="M2.5 20.5h19"/></svg>
+    </button>
+    <button type="button" id="mc-reset" class="mc-b" title="Restablecer vista" aria-label="Restablecer vista">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 3v5h5"/></svg>
+    </button>
+  </div>
+  <div id="mapa-escala" aria-hidden="true"><i></i><span></span></div>
+  <div class="mp-cred">calles © OpenStreetMap · alturas y modelos ilustrativos</div>
+</section>
+  <nav id="tabbar" aria-label="Secciones">
+    <button style="left:58px" aria-label="Inicio" data-go="inicio"><svg viewBox="0 0 24 24"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v11h13V9"/></svg></button>
+    <button style="left:134px" aria-label="Mapa" data-go="mapa"><svg viewBox="0 0 24 24"><path d="M12 21s-6.5-6.2-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 14.8 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/></svg></button>
+    <button style="left:219px" aria-label="Guardados" data-go="carpetas"><svg viewBox="0 0 24 24"><path d="M6.5 3.5h11v17L12 16.5l-5.5 4z"/></svg></button>
+    <button style="left:305px" aria-label="Mi .log" data-go="perfil"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5c1-4 4-6 7.5-6s6.5 2 7.5 6"/></svg></button>
+  </nav>
+</div>
+
+<script>
+(() => {
+  /* ---------- grilla: misma geometría que la web ---------- */
+  const ROW = 84, P = 328, A = 116, D = 50, JUMP = 112;
+  const FW = 430, FH = 932;             // frame de Figma (iPhone 16/17 Pro)
+
+  // x de una "/" en el borde superior de la fila r (relativo a CX)
+  function phase(r){
+    let s = 0;
+    for (let n = 1; n <= r; n++) s -= D + (n % 4 === 0 ? JUMP : 0);
+    return s;
+  }
+  // como la última de la web: grilla regular y centrada en la pantalla (el menú de la web, 3P + A, queda simétrico)
+  const LX = 113, LY = 4*ROW - 2, LS = 0.7;      // posición y escala del logo en el frame
+  const CX = FW/2 - (3*P + A)/2;
+  function diagonals(r, xmin, xmax){
+    const out = [], s = CX + phase(r);
+    const k0 = Math.floor((xmin - s - P)/P), k1 = Math.ceil((xmax - s + P)/P);
+    for (let k = k0; k <= k1; k++){
+      const xs = s + k*P, xb = xs + A;
+      out.push({top:xs, bot:xs - D, kind:"/"});
+      out.push({top:xb, bot:xb + D, kind:"\\"});
+    }
+    return out.sort((a,b) => a.top - b.top);
+  }
+
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (n, a, p) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
+  const pts = p => p.map(q => q.join(",")).join(" ");
+  const svg = document.getElementById("hero");
+
+  // piezas del logo (proporciones de la web): dos módulos + la pieza que baja
+  const shapes = [
+    [[0,0],[A,0],[A+D,ROW],[-D,ROW]],
+    [[A,0],[P,0],[P-D,ROW],[A+D,ROW]],
+    [[-D,ROW],[-D+119,ROW],[-D+179,ROW+115],[-D+110,ROW+218]]
+  ];
+
+  let t0 = null;
+  function draw(){
+    const app = document.getElementById("app");
+    const vw = app.clientWidth, vh = app.clientHeight;
+    const ox = Math.round((vw - FW)/2);          // el frame queda centrado si la pantalla es más ancha o más angosta
+    svg.setAttribute("viewBox", `${-ox} 0 ${vw} ${vh}`);
+    svg.innerHTML = "";
+    const xmin = -ox - P, xmax = vw - ox + P;
+    const nRows = Math.ceil(vh/ROW) + 1;
+
+    const mods = el("g", {}, svg);
+    const grid = el("g", {class:"grid"}, svg);
+    for (let r = 0; r <= nRows; r++) el("line", {x1:xmin, y1:r*ROW, x2:xmax, y2:r*ROW}, grid);
+    for (let r = 0; r < nRows; r++)
+      diagonals(r, xmin, xmax).forEach(d => el("line", {x1:d.top, y1:r*ROW, x2:d.bot, y2:(r+1)*ROW}, grid));
+
+    // transición: módulos de la grilla que se encienden de afuera hacia el logo
+    if (t0 === null) t0 = performance.now();
+    const off = (performance.now() - t0)/1000;
+    const animate = off < 6.5 && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const lcx = LX + A*LS, lcy = LY + ROW*LS;
+    if (animate){
+      const cells = [];
+      for (let r = 0; r < nRows; r++){
+        const dd = diagonals(r, xmin, xmax);
+        for (let i = 0; i < dd.length - 1; i++){
+          const a = dd[i], b = dd[i+1];
+          const mx = (a.top+b.top+a.bot+b.bot)/4, my = r*ROW + ROW/2;
+          if (mx < -ox - 60 || mx > vw - ox + 60) continue;
+          cells.push({p:[[a.top,r*ROW],[b.top,r*ROW],[b.bot,(r+1)*ROW],[a.bot,(r+1)*ROW]], d:Math.hypot(mx-lcx, (my-lcy)*1.6)});
+        }
+      }
+      const maxD = Math.max(...cells.map(c => c.d));
+      cells.forEach((c, i) => {
+        const rnd = (Math.sin(i*91.7)*43758.5453) % 1;
+        if (Math.abs(rnd) > 0.55) return;                        // no todos: algunos módulos
+        const t = (1 - c.d/maxD)*3.8 + Math.abs(rnd)*0.6;
+        el("polygon", {class:"mod", points:pts(c.p), style:`animation-delay:${(t - off).toFixed(2)}s`}, mods);
+      });
+    }
+
+    // logo: aparece por partes (A, la pieza que baja, B y el texto)
+    const logo = el("g", {class:"logo" + (animate ? " anim" : ""), transform:`translate(${LX},${LY}) scale(${LS})`,
+                          role:"img", "aria-label":".log"}, svg);
+    [[shapes[0],4.6],[shapes[2],5.1],[shapes[1],5.6]].forEach(([p,t]) =>
+      el("polygon", {class:"pz", points:pts(p), style:`animation-delay:${(t - off).toFixed(2)}s`}, logo));
+    const tx = el("g", {class:"tx", style:`animation-delay:${(6.1 - off).toFixed(2)}s`}, logo);
+    el("rect", {x:167, y:ROW/2 - 5, width:9, height:9}, tx);
+    const t = el("text", {x:194, y:ROW/2 + 1, "dominant-baseline":"central"}, tx); t.textContent = "log";
+
+    // botón COMENZAR: el módulo ancho más centrado de una fila baja; aparece cuando el logo ya está armado
+    const R = Math.max(7, Math.min(9, Math.floor(vh/ROW) - 2));
+    const dd = diagonals(R, xmin, xmax);
+    let best = null;
+    for (let i = 0; i < dd.length - 1; i++){
+      const a = dd[i], b = dd[i+1];
+      if (a.kind !== "\\") continue;                       // ancho: entre "\" y "/"
+      const mx = (a.top + b.top + a.bot + b.bot)/4;
+      if (!best || Math.abs(mx - FW/2) < Math.abs(best.mx - FW/2)) best = {a, b, mx};
+    }
+    const y0 = R*ROW, y1 = y0 + ROW;
+    const btn = el("g", {class:"btn" + (animate ? " anim" : ""), role:"button", tabindex:"0", "aria-label":"Comenzar",
+                         style:`animation-delay:${(6.5 - off).toFixed(2)}s`}, svg);
+    el("polygon", {points:pts([[best.a.top,y0],[best.b.top,y0],[best.b.bot,y1],[best.a.bot,y1]])}, btn);
+    const bt = el("text", {x:best.mx, y:y0 + ROW/2 + 1, "text-anchor":"middle", "dominant-baseline":"central"}, btn);
+    bt.textContent = "COMENZAR";
+    btn.addEventListener("click", comenzar);
+    btn.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") comenzar(); });
+  }
+
+  /* ---------- LUGARES: la misma grilla, más chica (filas de 53) ---------- */
+  const G2 = {ROW:53, P:207, A:76, D:35, J:73, S0:60};    // medido sobre el frame
+  function diag2(r, xmin, xmax){
+    let s = G2.S0;
+    for (let n = 1; n <= r; n++) s -= G2.D + (n % 4 === 0 ? G2.J : 0);
+    const out = [];
+    const k0 = Math.floor((xmin - s - G2.P)/G2.P), k1 = Math.ceil((xmax - s + G2.P)/G2.P);
+    for (let k = k0; k <= k1; k++){
+      out.push({top:s + k*G2.P, bot:s + k*G2.P - G2.D});
+      out.push({top:s + k*G2.P + G2.A, bot:s + k*G2.P + G2.A + G2.D});
+    }
+    return out;
+  }
+  // fotos y nombres en la posición del frame (las fotos ya vienen recortadas con la forma de la grilla)
+  const PANTALLAS = {
+    // LUGARES: fotos en blanco y negro; con el hover pasan a color
+    lugares: {hover:true, items:[
+      {nombre:"Obelisco",         img:"img/obelisco.png",         x:156, y:265, w:277, h:107, tx:244, ty:376},
+      {nombre:"Plaza San Martín", img:"img/plaza-san-martin.png", x:-1,  y:424, w:262, h:107, tx:24,  ty:540},
+      {nombre:"Parque Las Heras", img:"img/parque-las-heras.png", x:148, y:689, w:277, h:107, tx:181, ty:804}
+    ]},
+    // GUARDADOS: fotos en color, fechas y flecha; con la flecha la foto gira y muestra lo que había antes
+    guardados: {hover:false, items:[
+      {nombre:"Obelisco",         img:"img/obelisco-color.png",          x:156, y:265, w:277, h:107, tx:243, ty:382,
+       fecha:"[ 1936 - hoy ]", fx:229, fy:399, flecha:[200,391],
+       antes:{nombre:"Iglesia San Nicolás de Bari", img:"img/iglesia-san-nicolas.png", x:158, y:265, w:272, h:107, tx:151, ty:377,
+              fecha:"[ 1733 - 1931 ]", fx:190, fy:397, flecha:[336,400], lado:">"}},
+      {nombre:"Plaza San Martín", img:"img/plaza-san-martin-color-b.png", x:0,   y:530, w:206, h:107, tx:4,   ty:645,
+       fecha:"[ 1862 - hoy ]", fx:14,  fy:662},
+      {nombre:"Parque Las Heras", img:"img/parque-las-heras-color.png",   x:150, y:689, w:277, h:107, tx:181, ty:804,
+       fecha:"[ 1980 - hoy ]", fx:195, fy:819, flecha:[153,809], ficha:"ficha",
+       antes:{nombre:"Pabellón Argentino", img:"img/pabellon-argentino.png", x:151, y:688, w:276, h:107, tx:181, ty:804,
+              fecha:"[ 1894 - 1933 ]", fx:201, fy:820, flecha:[339,811], lado:">"}}
+    ]}
+  };
+  // por ahora los filtros se marcan pero no filtran: falta definir qué lugar va en cada categoría
+  const FILTROS = ["Todos", "Parques", "Edificios", "Espacios"];
+  let filtro = "Todos";
+  /* ---------- la foto gira (como la referencia w-w-w.ar): se pone de canto, cambia y vuelve ---------- */
+  let girando = false;
+  function girar(item, g, conf){
+    if (girando) return;
+    girando = true;
+    const foto = g.querySelector(".foto"), textos = g.querySelector(".textos");
+    // misma velocidad que la referencia: giro constante de 90° en 1,5 s (el ancho sigue el coseno del ángulo)
+    const giro = (de, a) => Array.from({length:19}, (_, i) => {
+      const ang = (de + (a - de)*i/18) * Math.PI/180;
+      return {transform:`scaleX(${Math.max(0, Math.cos(ang)).toFixed(4)})`};
+    });
+    const opt1 = {duration:1500, easing:"linear", fill:"forwards"};
+    const opt2 = {duration:1500, easing:"linear"};
+    foto.animate(giro(0, 90), opt1).onfinish = () => {
+      item.estado = item.estado === "antes" ? "hoy" : "antes";
+      pintarItem(item, g, conf);                         // a mitad del giro cambian la foto y el texto
+      const nueva = g.querySelector(".foto");
+      nueva.animate(giro(-90, 0), opt2).onfinish = () => { girando = false; };
+    };
+  }
+
+  function pintarItem(item, g, conf){
+    const l = item.estado === "antes" ? item.antes : item;
+    g.innerHTML = "";
+    g.classList.toggle("con-ficha", !!l.ficha);
+    g.onclick = l.ficha ? (e => { if (!e.target.closest(".flecha")) TAB_DE.ficha = "guardados"; ir(l.ficha, true); }) : null;
+    g.setAttribute("aria-label", l.nombre);
+    const foto = el("g", {class:"foto"}, g);
+    el("image", {href:l.img, x:l.x, y:l.y, width:l.w, height:l.h}, foto);
+    if (conf.hover) el("image", {class:"color", href:l.img.replace(".png", "-color.png"), x:l.x, y:l.y, width:l.w, height:l.h}, foto);
+    const textos = el("g", {class:"textos"}, g);
+    const t = el("text", {x:l.tx, y:l.ty + 9, "dominant-baseline":"central"}, textos);
+    t.textContent = l.nombre;
+    if (l.fecha){
+      const f = el("text", {class:"fecha", x:l.fx, y:l.fy + 7.5, "dominant-baseline":"central"}, textos);
+      f.textContent = l.fecha;
+    }
+    if (l.flecha){
+      const [ax, ay] = l.flecha;
+      const b = el("g", {class:"flecha", role:"button", tabindex:"0", "aria-label": l.lado === ">" ? "Ver cómo es hoy" : "Ver qué había antes"}, textos);
+      el("rect", {x:ax, y:ay, width:21, height:18, rx:1.5}, b);
+      const d = l.lado === ">" ? `M${ax+8} ${ay+3.5} L${ax+14.5} ${ay+9} L${ax+8} ${ay+14.5}`
+                               : `M${ax+13} ${ay+3.5} L${ax+6.5} ${ay+9} L${ax+13} ${ay+14.5}`;
+      el("path", {d}, b);
+      b.addEventListener("click", () => girar(item, g, conf));
+      b.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") girar(item, g, conf); });
+    }
+  }
+
+  function drawLista(id){
+    const conf = PANTALLAS[id];
+    const svg2 = document.getElementById(id + "-svg");
+    const app = document.getElementById("app");
+    const vw = app.clientWidth, vh = app.clientHeight;
+    const ox = Math.round((vw - FW)/2);
+    const H = Math.max(vh, FH);
+    svg2.setAttribute("viewBox", `${-ox} 0 ${vw} ${H}`);
+    svg2.setAttribute("height", H);
+    svg2.innerHTML = "";
+    const xmin = -ox - G2.P, xmax = vw - ox + G2.P;
+    const nRows = Math.ceil(H/G2.ROW) + 1;
+    const grid = el("g", {class:"grid"}, svg2);
+    for (let r = 0; r <= nRows; r++) el("line", {x1:xmin, y1:r*G2.ROW, x2:xmax, y2:r*G2.ROW}, grid);
+    for (let r = 0; r < nRows; r++)
+      diag2(r, xmin, xmax).forEach(d => el("line", {x1:d.top, y1:r*G2.ROW, x2:d.bot, y2:(r+1)*G2.ROW}, grid));
+    const items = el("g", {class:"items"}, svg2);
+    conf.items.forEach(item => pintarItem(item, el("g", {class:"lugar"}, items), conf));
+    // filtros en la fila 1: celdas de la grilla entre diagonales
+    const R = 1, y0 = R*G2.ROW, y1 = y0 + G2.ROW;
+    const dd = diag2(R, xmin, xmax).sort((a,b) => a.top - b.top);
+    const i0 = dd.findIndex(d => d.top > 0);                 // primera diagonal dentro del frame ("/" en x≈25)
+    const chips = el("g", {class:"chips"}, svg2);
+    const last = dd[dd.length - 1];
+    el("polygon", {class:"bg", points:pts([[dd[i0].top,y0],[last.top,y0],[last.bot,y1],[dd[i0].bot,y1]])}, chips);
+    FILTROS.forEach((f, k) => {
+      const a = dd[i0 + k], b = dd[i0 + k + 1];
+      const g = el("g", {class:"chip" + (filtro === f ? " on" : ""), role:"button", tabindex:"0", "aria-pressed":String(filtro === f)}, chips);
+      el("polygon", {points:pts([[a.top,y0],[b.top,y0],[b.bot,y1],[a.bot,y1]])}, g);
+      const t = el("text", {x:(a.top+b.top+a.bot+b.bot)/4, y:y0 + G2.ROW/2 - 1, "text-anchor":"middle", "dominant-baseline":"central"}, g);
+      t.textContent = f;
+      const elegir = () => { filtro = f; drawLista(id); };
+      g.addEventListener("click", elegir);
+      g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") elegir(); });
+    });
+    document.documentElement.style.setProperty("--ox", ox + "px");
+  }
+
+  /* ---------- navegación entre pantallas ---------- */
+  let actual = "inicio";
+  const CON_BARRA = ["manifiesto", "lugares", "guardados", "index", "carpetas", "perfil", "habitaculo", "mapa", "ficha", "recorrido"];
+  // la ficha se abre desde guardados: queda marcada esa sección; el recorrido es un mapa
+  const TAB_DE = {ficha:"guardados", recorrido:"mapa", guardados:"carpetas", index:"carpetas", habitaculo:"carpetas"};
+  function marcarTab(dest){
+    document.querySelectorAll("#tabbar button").forEach(b => {
+      const on = b.dataset.go === dest;
+      b.classList.toggle("on", on);
+      if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+    });
+  }
+  // desde el inicio la pantalla nueva sube y se superpone; entre secciones de la barra el cambio es directo
+  function ir(dest, sube){
+    if (dest === actual) return;
+    const viejo = document.getElementById(actual), nuevo = document.getElementById(dest);
+    const desdeInicio = actual === "inicio" || dest === "inicio" || sube;
+    actual = dest;
+    document.body.classList.toggle("r-lugares", CON_BARRA.includes(dest));
+    if (PANTALLAS[dest]) drawLista(dest);
+    if (dest === "perfil"){ pintarPerfil(); ubicarPerfil(); }
+    if (dest === "recorrido"){ requestAnimationFrame(() => { pintarRecorrido(); ubicar(); }); }
+
+    marcarTab(TAB_DE[dest] || dest);
+    nuevo.classList.add("on"); nuevo.scrollTop = 0;
+    document.body.classList.toggle("r-mapa", dest === "mapa");
+    document.body.classList.toggle("r-manifiesto", dest === "manifiesto");
+    if (dest === "mapa") cargarMapa();
+    if (!desdeInicio){ viejo.classList.remove("on"); return; }
+    nuevo.classList.add("entra");
+    const h = document.getElementById("app").clientHeight;
+    const opt = {duration:800, easing:"cubic-bezier(.65,0,.35,1)"};
+    const capas = [nuevo, document.getElementById("tabbar")];
+    capas.forEach(c => c.animate([{transform:`translateY(${h}px)`},{transform:"translateY(0)"}], opt));
+    setTimeout(() => { viejo.classList.remove("on"); nuevo.classList.remove("entra"); }, 800);
+  }
+  function comenzar(){ ir("manifiesto"); }
+  document.getElementById("mf-ir").addEventListener("click", () => ir("mapa"));
+
+  /* ---------- PERFIL: visitas guardadas en este celular ---------- */
+  const LUGS = [
+    ["penitenciaria-nacional", "Penitenciaría Nacional", "Parque Las Heras", -2470, 2190, "img/p00-principal.jpg", 5],
+    ["pabellon-argentino", "Pabellón Argentino", "Plaza San Martín", 520, 1010, "img/principal.jpg", 0],
+    ["iglesia-san-nicolas-de-bari", "Iglesia San Nicolás de Bari", "Obelisco", 0, 0, "img/i00-principal.jpg", 0],
+    ["palacio-unzue", "Palacio Unzué", "Biblioteca Nacional", -1140, 2070, "img/unzue-principal.jpg", 0],
+    ["palacio-miro", "Palacio Miró", "Plaza Lavalle", -406, 291, "img/miro-principal.jpg", 0],
+    ["primer-teatro-colon", "Primer Teatro Colón", "Banco Nación", 925, -387, "img/teatro-colon.jpg", 0],
+    ["parque-diversiones-retiro", "Parque de Diversiones", "Hotel Sheraton, Retiro", 835, 1150, "img/parque-retiro.jpg", 0],
+    ["cementerio-sud", "Cementerio Sud", "Parque Ameghino", -1200, -3900, "img/cementerio-sud.jpg", 0]
+  ];
+  const CLAVE = "log-visitas";
+  let VIS = {};
+  try { VIS = JSON.parse(localStorage.getItem(CLAVE) || "{}") || {}; } catch(e){ VIS = {}; }
+  const guardarVis = () => { try { localStorage.setItem(CLAVE, JSON.stringify(VIS)); } catch(e){} };
+  window.__marcarVisita = (id, punto) => {
+    const v = VIS[id] || (VIS[id] = {fecha:Date.now(), puntos:[]});
+    if (punto !== undefined && !v.puntos.includes(punto)) v.puntos.push(punto);
+    guardarVis(); if (actual === "perfil") pintarPerfil();
+  };
+  let aquí = null;   // tu posición en metros desde el Obelisco (si el celu la da)
+  function pintarPerfil(){
+    const n = LUGS.filter(l => VIS[l[0]]).length;
+    document.getElementById("pf-n").textContent = n;
+    document.getElementById("pf-tot").textContent = LUGS.length;
+    document.getElementById("pf-mods").innerHTML = LUGS.map(l => `<i class="${VIS[l[0]] ? "on" : ""}"></i>`).join("");
+    const vis = LUGS.filter(l => VIS[l[0]]).sort((a, b) => VIS[b[0]].fecha - VIS[a[0]].fecha);
+    document.getElementById("pf-visitas").innerHTML = vis.length ? vis.map(([id, n, h, , , f, tot]) => {
+      const v = VIS[id], d = new Date(v.fecha);
+      return `<div class="pf-vis"><img src="${f}" alt=""><div><b>${n}</b><span>${h} · visitado el ${d.getDate()}/${d.getMonth() + 1}</span>` +
+        (tot ? `<em>${v.puntos.length} de ${tot} puntos vistos</em>` : "") + `</div></div>`;
+    }).join("") : `<p class="pf-vacio">Todavía no visitaste ningún lugar. Cuando entres a uno con la app abierta, o hagas su recorrido, aparece acá.</p>`;
+    let pend = LUGS.filter(l => !VIS[l[0]]).map(l => ({l, d: aquí ? Math.hypot(l[3] - aquí[0], l[4] - aquí[1]) : null}));
+    if (aquí) pend.sort((a, b) => a.d - b.d);
+    document.getElementById("pf-orden").textContent = aquí ? "del más cercano al más lejano" : "";
+    const km = d => d < 1000 ? Math.round(d/10)*10 + " m" : (d/1000).toFixed(1).replace(".", ",") + " km";
+    document.getElementById("pf-pend").innerHTML = pend.map(({l, d}) =>
+      `<li data-id="${l[0]}"><div><b>${l[1]}</b><span>hoy: ${l[2]}</span></div><i>${d === null ? "→" : km(d)}</i></li>`).join("");
+  }
+  document.getElementById("pf-pend").addEventListener("click", e => {
+    const li = e.target.closest("li"); if (!li) return;
+    const id = li.dataset.id; window.__mapaPend = id; ir("mapa"); setTimeout(() => window.__mapaIr && window.__mapaIr(id), 120);
+  });
+  document.getElementById("pf-borrar").addEventListener("click", () => { VIS = {}; guardarVis(); pintarPerfil(); });
+  function ubicarPerfil(){
+    if (!navigator.geolocation) return;
+    try { navigator.geolocation.getCurrentPosition(p => {
+      aquí = [(p.coords.longitude - OBE.lng)*MLNG, (p.coords.latitude - OBE.lat)*MLAT];
+      // si estás cerca de un lugar, cuenta como visita
+      LUGS.forEach(l => { if (Math.hypot(l[3] - aquí[0], l[4] - aquí[1]) < 150) window.__marcarVisita(l[0]); });
+      if (actual === "perfil") pintarPerfil();
+    }, () => {}, {maximumAge:60000, timeout:8000}); } catch(e){}
+  }
+
+  /* ---------- HABITÁCULO: cronograma de noviembre (mismos datos que la web) ---------- */
+  (() => {
+    const CRONO = [
+      {d:3,  dia:"martes",  act:[["16 hs","proyección en el habitáculo"], ["18 hs","charla con Natalia"]]},
+      {d:6,  dia:"viernes", act:[["17 hs","presentación de la editorial del mes"], ["19 hs","proyección: la Penitenciaría Nacional"]]},
+      {d:7,  dia:"sábado",  act:[["11 hs","recorrida por el Parque Las Heras"], ["16 hs","taller de dibujo de memoria"]]},
+      {d:13, dia:"viernes", act:[["18 hs","charla: arquitecturas que ya no están"]]},
+      {d:14, dia:"sábado",  act:[["11 hs","recorrida guiada"], ["16 hs","taller de archivo colaborativo"]]},
+      {d:20, dia:"viernes", act:[["18 hs","proyección y debate"]]},
+      {d:21, dia:"sábado",  act:[["16 hs","charla con vecinos del barrio"], ["18 hs","lectura de cartas y documentos"]]},
+      {d:27, dia:"viernes", act:[["18 hs","cierre del mes en el habitáculo"]]}
+    ];
+    const TIPOS = [["proyecci","proyección","#ffe1e5"],["charla","charla","#d0ffa4"],["taller","taller","#cfe0ff"],["recorrida","recorrida","#ffe9b8"],["","encuentro","#ececec"]];
+    const tipo = t => TIPOS.find(([k]) => t.toLowerCase().includes(k));
+    const dd = n => String(n).padStart(2, "0"), usados = new Set();
+    document.getElementById("hab-dias").innerHTML = CRONO.map(a => `<article class="hab-dia" id="hab-d${a.d}"><div><span class="hab-num">${dd(a.d)}</span><span class="hab-dsem">${a.dia}</span></div><ul>${
+      a.act.map(([h, t]) => { const [, n, c] = tipo(t); usados.add(n); return `<li style="--t:${c}" data-tipo="${n}"><b>${h}</b><span>${t}</span><i>${n}</i></li>`; }).join("")}</ul></article>`).join("");
+    const ley = document.getElementById("hab-ley");
+    ley.innerHTML = `<li><button type="button" class="todo on" style="--t:#085cf0" data-tipo="">ver todo</button></li>` +
+      TIPOS.filter(([, n]) => usados.has(n)).map(([, n, c]) => `<li><button type="button" style="--t:${c}" data-tipo="${n}">${n}</button></li>`).join("");
+    const cal = document.getElementById("hab-cal"), conAct = new Set(CRONO.map(a => a.d)), ini = (new Date(2026, 10, 1).getDay() + 6) % 7;
+    let h = ["l","m","m","j","v","s","d"].map(x => `<span class="ds">${x}</span>`).join("") + "<span></span>".repeat(ini);
+    for (let d = 1; d <= 30; d++) h += conAct.has(d) ? `<button type="button" data-d="${d}">${d}</button>` : `<span>${d}</span>`;
+    cal.innerHTML = h;
+    const sec = document.getElementById("habitaculo");
+    cal.addEventListener("click", e => { const b = e.target.closest("button"); if (b) document.getElementById("hab-d" + b.dataset.d).scrollIntoView({behavior:"smooth", block:"start"}); });
+    ley.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
+      const t = (b.classList.contains("on") || !b.dataset.tipo) ? null : b.dataset.tipo;
+      ley.querySelectorAll("button").forEach(x => x.classList.toggle("on", t ? x === b : x.classList.contains("todo")));
+      ley.classList.toggle("filtra", !!t);
+      document.querySelectorAll(".hab-dia").forEach(d => { let n = 0;
+        d.querySelectorAll("li").forEach(li => { const f = t && li.dataset.tipo !== t; li.classList.toggle("fuera", !!f); if (!f) n++; });
+        d.classList.toggle("fuera", !n);
+        const cb = cal.querySelector(`button[data-d="${d.id.slice(5)}"]`); if (cb) cb.classList.toggle("fuera", !n); });
+      marcar(); });
+    // el día que está a la vista se marca en el calendario
+    const marcar = () => { const dias = [...document.querySelectorAll(".hab-dia:not(.fuera)")]; if (!dias.length) return;
+      let act = null; const top = sec.getBoundingClientRect().top;
+      dias.forEach(x => { if (x.getBoundingClientRect().top - top < sec.clientHeight*.5) act = x; });
+      dias.forEach(x => x.classList.toggle("on", x === act));
+      cal.querySelectorAll("button").forEach(b => b.classList.toggle("on", !!act && "hab-d" + b.dataset.d === act.id)); };
+    sec.addEventListener("scroll", () => requestAnimationFrame(marcar), {passive:true});
+    document.getElementById("hab-mapa").addEventListener("click", () => { window.__mapaPend = "penitenciaria-nacional"; ir("mapa");
+      setTimeout(() => window.__mapaIr && window.__mapaIr("penitenciaria-nacional"), 120); });
+  })();
+
+  /* ---------- GUARDADOS en carpetitas ---------- */
+  (() => {
+    const C = [
+      ["Penitenciaría Nacional", "Parque Las Heras", "img/p00-principal.jpg"],
+      ["Pabellón Argentino", "Plaza San Martín", "img/principal.jpg"],
+      ["Iglesia San Nicolás De Bari", "Obelisco", "img/i00-principal.jpg"],
+      ["Palacio Unzué", "Biblioteca Nacional", "img/unzue-principal.jpg"],
+      ["Palacio Miró", "Plaza Lavalle", "img/miro-principal.jpg"],
+      ["Primer Teatro Colón", "Banco Nación", "img/teatro-colon.jpg"],
+      ["Parque de Diversiones", "Hotel Sheraton, Retiro", "img/parque-retiro.jpg"],
+      ["Cementerio Sud", "Parque Ameghino", "img/cementerio-sud.jpg"]
+    ];
+    const COL = ["#085cf0", "#ffdfe3", "#d0ffa4"];
+    const solapa = col => {                       // solapa con las diagonales de la grilla
+      const lin = [0,1,2,3].map(i => `<line x1="${72+i*30}" y1="2" x2="${84+i*30}" y2="18"/>`).join("");
+      return `<g class="solapa"><polygon points="52,18 64,1 164,1 176,18" fill="${col}"/>${lin}</g>`;
+    };
+    const hab = `<div class="cp-car cp-hab">
+        <svg viewBox="0 0 340 300" aria-hidden="true">${solapa("#d0ffa4")}
+          <polygon class="borde" points="3,18 340,18 338,298 1,299"/></svg>
+        <img class="cp-foto" src="img/habitaculo.jpg" alt="">
+        <h3>Habitáculo</h3><p>Noviembre · Parque Las Heras</p>
+        <button class="cp-ir cp-crono" type="button">Ver cronograma</button>
+      </div>`;
+    document.getElementById("cp-lista").innerHTML = `<h1 class="cp-tit">Lugares .log</h1>` + hab + C.map(([n, h, f], i) => `
+      <div class="cp-car">
+        <svg viewBox="0 0 340 300" aria-hidden="true">${solapa(COL[i % 3])}
+          <polygon class="borde" points="3,18 340,18 338,298 1,299"/></svg>
+        <img class="cp-foto" src="${f}" alt="">
+        <h3>${n}</h3><p>${h}</p>
+        <button class="cp-ir" type="button">Iniciar Recorrido</button>
+      </div>`).join("");
+    document.querySelectorAll(".cp-ir:not(.cp-crono)").forEach(b => b.addEventListener("click", () => { TAB_DE.ficha = "carpetas"; ir("ficha", true); }));
+    document.querySelector(".cp-crono").addEventListener("click", () => ir("habitaculo", true));
+    const alto = () => document.documentElement.style.setProperty("--alto-pag", document.getElementById("app").clientHeight + "px");
+    alto(); addEventListener("resize", alto);
+  })();
+
+  /* ---------- INDEX: el mismo índice de la web ---------- */
+  (() => {
+    const L = [
+      ["penitenciaria-nacional", "Penitenciaría Nacional", "Cárcel", "1877 - 1962", "img/p00-principal.jpg"],
+      ["pabellon-argentino", "Pabellón Argentino", "Pabellón", "1889 - 1932", "img/principal.jpg"],
+      ["iglesia-san-nicolas-de-bari", "Iglesia San Nicolás de Bari", "Iglesia", "1733 - 1931", "img/i00-principal.jpg"],
+      ["palacio-unzue", "Palacio Unzué", "Palacio", "1887 - 1995", "img/unzue-principal.jpg"],
+      ["palacio-miro", "Palacio Miró", "Palacio", "1870 - 1937", "img/miro-principal.jpg"],
+      ["cementerio-sud", "Cementerio Sud", "Cementerio", "1867 - 1871", "img/cementerio-sud.jpg"],
+      ["primer-teatro-colon", "Primer Teatro Colón", "Teatro", "1857 - 1888", "img/teatro-colon.jpg"],
+      ["parque-diversiones-retiro", "Parque de Diversiones de Retiro", "Parque", "1939 - 1961", "img/parque-retiro.jpg"],
+      ["", "Caserón de Juan Manuel de Rosas", "Residencia", "1841 - 1841", "img/caseron-rosas.jpg"]
+    ];
+    const ol = document.getElementById("ix"), caja = document.getElementById("ix-foto"), sec = document.getElementById("index");
+    // como en la web: la lista se repite para llenar el índice hasta que haya más lugares
+    ol.innerHTML = Array.from({length:5}, () => L).flat().map(([id, n, c, a, f]) =>
+      `<li tabindex="0" data-id="${id}" data-foto="${f}"><span>${n}</span><span>${c}</span><span>${a}</span></li>`).join("");
+    const prop = {};
+    L.forEach(r => { if (!r[4]) return; const im = new Image(); im.onload = () => prop[r[4]] = im.naturalWidth/im.naturalHeight; im.src = r[4]; });
+    let mx = 0, my = 0, fx = 0, fy = 0, corre = false, visible = false, z = 1, actual = null, filaOn = null;
+    const pos = e => { const r = sec.getBoundingClientRect(); mx = e.clientX - r.left; my = e.clientY - r.top; };
+    const paso = () => {
+      fx += (mx - fx)*.14; fy += (my - fy)*.14;
+      caja.style.transform = `translate3d(calc(${fx}px - 50%),calc(${fy + sec.scrollTop}px - 115%),0)`;
+      if (Math.abs(mx - fx) + Math.abs(my - fy) > .3) requestAnimationFrame(paso); else corre = false;
+    };
+    const mover = () => { if (!corre){ corre = true; requestAnimationFrame(paso); } };
+    function mostrar(src){
+      if (src === actual) return; actual = src;
+      if (!src){ ocultar(); return; }
+      if (!visible){ fx = mx; fy = my; visible = true; }
+      const h = 150, a = prop[src] || 4/3;
+      caja.style.height = h + "px"; caja.style.width = Math.min(h*a, 260) + "px";
+      const capa = document.createElement("div"); capa.className = "ix-capa"; capa.style.zIndex = ++z;
+      capa.innerHTML = `<img alt="" src="${src}">`; caja.appendChild(capa);
+      requestAnimationFrame(() => requestAnimationFrame(() => capa.classList.add("in")));
+      setTimeout(() => { [...caja.children].forEach(c => { if (c !== capa && +c.style.zIndex < +capa.style.zIndex && caja.lastChild === capa) c.remove(); }); }, 700);
+      mover();
+    }
+    function ocultar(){
+      actual = null; visible = false;
+      caja.style.width = "0px"; caja.style.height = "0px";
+      setTimeout(() => { if (!visible) caja.innerHTML = ""; }, 520);
+    }
+    function marcar(li){
+      if (li === filaOn) return;
+      if (filaOn){ const v = filaOn; v.classList.remove("on"); v.classList.add("sale"); setTimeout(() => v.classList.remove("sale"), 460); }
+      filaOn = li;
+      if (li){ li.classList.remove("sale"); li.classList.add("on"); }
+    }
+    // mouse: hover como en la web; dedo: al tocar se pinta la fila y aparece la foto
+    ol.addEventListener("pointermove", e => { pos(e); mover(); });
+    ol.addEventListener("pointerover", e => { const li = e.target.closest("li"); if (!li) return; pos(e); marcar(li); mostrar(li.dataset.foto || null); });
+    ol.addEventListener("pointerleave", e => { if (e.pointerType === "mouse"){ marcar(null); mostrar(null); } });
+    sec.addEventListener("scroll", () => { if (filaOn){ marcar(null); mostrar(null); } }, {passive:true});
+    // tocar una fila: el mapa vuela hasta ese lugar (el foto queda un instante a la vista)
+    const abrir = li => { const id = li.dataset.id; if (!id) return;
+      setTimeout(() => { window.__mapaPend = id; ir("mapa"); setTimeout(() => window.__mapaIr && window.__mapaIr(id), 120); marcar(null); mostrar(null); }, 450); };
+    ol.addEventListener("click", e => { const li = e.target.closest("li"); if (li) abrir(li); });
+    ol.addEventListener("keydown", e => { const li = e.target.closest("li"); if (li && e.key === "Enter") abrir(li); });
+  })();
+  // "comenzar recorrido" en el mapa 3D: por ahora todos llevan al recorrido del Parque Las Heras
+  window.__recorridos = ["iglesia-san-nicolas-de-bari", "pabellon-argentino", "palacio-miro", "palacio-unzue", "penitenciaria-nacional", "primer-teatro-colon", "parque-diversiones-retiro", "cementerio-sud"];
+  // primero la ficha (foto + explicación + INICIAR RECORRIDO) y desde ahí el mini mapa
+  window.__comenzarRecorrido = () => { TAB_DE.ficha = "mapa"; ir("ficha", true); };
+
+  document.getElementById("iniciar").addEventListener("click", () => ir("recorrido", true));
+
+  /* ---------- RECORRIDO: mapa interactivo del Parque Las Heras ----------
+     Geometría calcada de la imagen de referencia y georreferenciada con las esquinas reales
+     (Av. Las Heras, J. Salguero, Juncal y Av. Cnel. Díaz, de OpenStreetMap). Todo en metros: x este, y norte. */
+  const PQ = {"centro":[-2456.9,2176.1],"caminos":[[[28.7,113.8],[24.1,106.0],[16.9,100.5],[13.1,94.9]],[[-139.4,-107.3],[-143.9,-118.2]],[[-192.8,51.8],[-176.2,55.0],[-165.1,54.7],[-161.1,52.8]],[[51.4,33.4],[51.1,39.6],[46.7,51.1],[36.0,55.6],[19.5,55.5],[6.3,58.8]],[[-93.6,172.2],[-92.0,170.5],[-93.7,163.4]],[[-107.6,35.6],[-110.3,48.8],[-109.5,63.7],[-96.7,111.6],[-93.3,134.5],[-92.8,153.1],[-91.1,160.2]],[[-52.6,-14.2],[-36.7,-20.9]],[[22.3,-186.0],[20.9,-180.5],[16.6,-175.7]],[[0.1,84.9],[3.1,86.0],[7.9,92.3]],[[-208.2,-25.9],[-194.8,-6.1],[-188.9,-4.2]],[[-48.5,149.4],[-49.1,156.5],[-56.2,162.6],[-60.5,163.1]],[[-131.1,-79.5],[-140.6,-74.1],[-157.4,-84.3],[-161.8,-91.0]],[[-140.5,47.1],[-146.1,50.9],[-157.3,54.1]],[[82.5,94.2],[84.4,89.7],[73.7,50.8]],[[0.9,-33.6],[12.0,-47.2],[19.3,-53.1],[33.7,-59.1],[37.2,-57.2],[44.4,-59.6]],[[-30.9,-101.0],[-21.9,-105.9]],[[-130.2,-79.0],[-119.0,-53.3],[-106.7,-33.0],[-94.2,-16.6],[-86.2,-10.8],[-80.4,-9.4],[-66.6,-9.5],[-59.0,-12.2],[-57.0,-10.9]],[[22.7,-138.3],[17.6,-135.5],[-7.8,-111.2],[-18.4,-105.5],[-20.5,-106.7]],[[-140.8,46.2],[-150.8,18.4],[-156.7,15.1],[-161.9,15.7],[-172.3,12.7],[-176.8,13.0]],[[-36.0,-21.2],[-31.8,-18.7],[-2.0,-34.5],[0.2,-33.2]],[[-19.6,106.9],[-22.4,108.1],[-25.8,118.7],[-26.7,127.1],[-24.9,134.5]],[[-60.4,-152.7],[-47.9,-122.0],[-38.6,-110.4],[-34.7,-102.4],[-31.6,-100.7]],[[-189.5,-95.0],[-177.2,-94.3],[-172.1,-89.1]],[[-56.6,-10.0],[-55.9,-3.6],[-58.4,6.6],[-63.6,15.8],[-74.1,20.8],[-88.1,17.6],[-101.2,20.6],[-105.2,23.6],[-107.6,31.3]],[[-137.3,-105.4],[-126.3,-90.7],[-126.3,-84.3],[-130.5,-79.8]],[[-108.9,31.9],[-110.8,30.7],[-117.6,33.9],[-126.4,41.4],[-139.9,46.8]],[[69.1,39.2],[65.5,39.5],[58.0,34.2],[52.1,33.1]],[[51.0,32.4],[46.7,28.2],[37.5,9.4],[38.9,-0.8],[43.0,-6.2],[54.0,-14.9],[56.0,-14.6]],[[-59.4,-156.5],[-62.2,-165.9]],[[-31.2,-99.7],[-23.6,-77.6],[-21.9,-60.2],[-25.2,-44.8],[-29.6,-34.7],[-35.7,-27.1],[-36.4,-22.2]],[[152.7,33.5],[150.0,29.4],[126.6,23.8],[112.3,24.7],[98.8,31.7],[89.2,43.1],[74.0,47.0]],[[-21.6,-107.2],[-21.0,-114.4],[-17.9,-119.5],[2.8,-143.6],[10.6,-157.2],[16.4,-162.8]],[[-30.6,72.2],[-33.4,71.1],[-43.0,73.0],[-74.4,84.3],[-87.4,83.4],[-93.9,77.4],[-100.1,59.4],[-102.8,41.0],[-104.1,37.3],[-107.0,35.4]],[[-6.6,95.8],[2.1,97.0],[8.3,93.3]],[[57.1,-18.7],[67.5,-24.8],[79.1,-42.4],[83.6,-59.2],[86.4,-80.2]],[[40.4,-157.5],[37.7,-157.2],[29.3,-146.6],[24.8,-144.2]],[[-36.9,92.1],[-42.3,105.8],[-37.2,124.4],[-36.3,137.8]],[[12.7,93.9],[30.1,85.7],[46.9,83.7],[63.7,88.0],[71.3,96.0]],[[45.9,-58.0],[60.9,-64.1],[66.1,-78.8],[64.1,-101.9],[55.9,-126.5]],[[-21.4,53.3],[-17.5,21.2],[-12.9,3.2],[-0.4,-21.3],[1.3,-28.0],[0.5,-32.2]],[[6.3,58.8],[0.1,84.9]],[[-19.6,106.9],[-6.6,95.8]],[[-30.6,72.2],[-21.4,53.3]]],"puntos":[[51.1,30.7],[-106.3,27.3],[-53.0,-15.4],[34.2,-58.4],[-32.0,-100.9],[-130.8,-80.5]],"manzanas":[[[-159.0,-219.0],[-38.4,-300.5],[-22.5,-274.1],[-148.6,-190.0]],[[-234.7,-133.0],[-241.2,-162.5],[-167.5,-213.3],[-157.9,-183.9]],[[-276.7,-57.8],[-311.4,-113.4],[-266.6,-145.4],[-245.6,-115.4]],[[31.2,-235.6],[-17.5,-315.7],[42.6,-357.5],[48.1,-349.5],[84.7,-270.5]],[[-289.1,-35.2],[-304.1,-85.2],[-282.0,-48.9]],[[82.7,-149.2],[38.1,-223.4],[90.6,-257.1],[128.2,-176.1],[91.4,-153.9],[91.5,-151.5],[89.8,-153.0]],[[-222.1,30.4],[-236.8,6.7],[-239.1,7.0],[-239.4,2.2],[-246.6,-7.4],[-266.4,-41.2],[-239.7,-91.1],[-215.5,26.0]],[[-244.0,93.8],[-256.7,74.7],[-282.1,-10.2],[-271.5,-31.5],[-217.7,54.1]],[[188.3,26.9],[90.2,-136.1],[134.5,-161.8],[214.9,10.9]],[[-182.8,186.3],[-236.2,105.9],[-207.8,66.3]],[[207.1,58.0],[196.0,39.7],[222.3,25.4],[232.6,51.1],[213.7,58.2]],[[-177.8,210.5],[-212.4,222.5],[-243.7,118.3],[-242.1,115.6]],[[294.1,182.7],[280.3,185.3],[228.4,94.6],[250.6,86.7]],[[174.3,218.0],[127.8,141.8],[123.6,140.7],[125.6,138.7],[122.1,132.3],[203.2,103.6],[256.9,193.6]],[[55.6,253.0],[35.4,218.9],[32.7,218.5],[33.0,214.8],[7.7,172.9],[107.1,137.6],[158.3,222.7]],[[-35.2,278.7],[-78.6,203.6],[-4.3,178.4],[41.0,257.4]],[[-139.6,310.6],[-140.2,308.6],[-56.7,283.9],[-56.1,281.4],[-65.5,253.4],[-68.5,251.0],[-147.7,276.4],[-158.3,231.9],[-89.3,208.5],[-47.9,283.6]]],"parque":[[[-162.4,194.1],[-172.2,150.8],[-157.2,142.4],[-181.2,78.0],[-187.1,79.7],[-193.6,55.2],[-202.1,58.4],[-209.8,28.1],[-206.6,24.4],[-208.3,19.2],[-198.2,14.9],[-198.0,9.8],[-205.7,-20.3],[-209.3,-25.3],[-207.7,-28.2],[-212.6,-43.4],[-225.8,-113.4],[-140.5,-167.2],[-143.8,-178.6],[-139.3,-167.9],[-14.8,-246.4],[5.4,-209.7],[13.2,-201.6],[19.3,-188.9],[24.1,-188.2],[32.3,-168.3],[40.8,-158.8],[38.2,-153.9],[50.9,-127.5],[66.3,-133.2],[62.2,-145.5],[65.6,-148.6],[69.7,-138.7],[73.3,-139.4],[69.8,-133.9],[71.5,-129.9],[61.8,-123.6],[67.5,-109.7],[79.7,-114.8],[79.3,-118.2],[81.3,-115.6],[85.3,-117.6],[89.1,-108.6],[91.9,-108.8],[98.5,-86.2],[88.0,-81.0],[86.9,-74.3],[93.7,-57.9],[99.0,-59.2],[97.4,-56.0],[107.8,-33.4],[115.3,-31.8],[152.6,28.4],[149.7,36.0],[157.6,54.8],[164.8,59.8],[179.0,54.3],[179.3,47.6],[186.1,48.9],[175.9,56.8],[181.2,71.8],[165.1,75.3],[162.8,72.2],[142.0,80.2],[138.6,84.1],[139.6,88.8],[134.7,81.7],[36.4,122.9],[-42.7,150.6],[-45.7,155.2],[-39.7,170.2],[0.9,158.8],[-13.8,167.7],[-16.0,163.8],[-31.7,170.7],[-31.0,175.1],[-32.7,172.2],[-43.8,176.3],[-47.2,172.9],[-50.4,163.8],[-59.5,166.1],[-63.6,158.6],[-90.4,168.8],[-92.3,173.9],[-94.9,170.5]],[[-190.1,331.8],[-322.5,-114.0],[-319.8,-115.9],[-211.2,248.6],[-172.2,236.8],[-169.9,244.4],[-161.8,243.7],[-160.6,247.5],[-162.0,249.1],[-158.7,261.8],[-166.6,265.5],[-160.6,286.9],[-147.3,283.8],[-143.9,294.6],[-147.0,286.9],[-165.5,289.5],[-159.2,312.1],[-156.6,312.4],[-155.7,315.4],[-187.9,324.9],[-186.7,330.8]]],"edificios":[[[-220.5,-83.3],[-225.8,-113.4],[-14.8,-246.4],[2.1,-218.0]],[[-121.4,-122.1],[-123.7,-130.3],[-81.3,-155.6],[-78.7,-148.5]],[[-88.3,-31.7],[-117.4,-110.7],[-115.3,-115.1],[-75.3,-139.5],[-43.7,-54.7]],[[-122.6,123.6],[-144.8,75.6],[-132.8,70.1],[-129.1,81.2],[-136.3,84.5],[-137.2,88.1],[-135.6,92.7],[-132.9,94.7],[-130.5,93.7],[-129.6,90.0],[-125.0,91.2],[-124.1,94.0],[-130.2,96.7],[-130.7,99.1],[-127.7,102.1],[-128.9,104.8],[-126.1,106.8],[-123.7,103.6],[-121.2,104.7],[-115.5,119.6]],[[-143.0,151.4],[-148.1,135.4],[-157.8,138.5],[-163.5,123.0],[-161.7,122.2],[-161.5,119.0],[-151.6,114.6],[-145.9,115.4],[-142.7,108.7],[-143.9,104.9],[-145.7,103.6],[-167.6,114.3],[-170.2,106.1],[-167.6,110.1],[-166.2,106.4],[-162.4,107.8],[-158.7,103.0],[-157.2,105.5],[-153.1,103.7],[-151.1,95.4],[-154.1,92.5],[-172.2,101.8],[-176.6,90.3],[-150.7,78.3],[-146.4,89.1],[-147.0,91.5],[-150.0,90.7],[-149.6,100.0],[-147.8,101.4],[-147.0,97.8],[-144.3,99.8],[-142.5,96.9],[-140.4,101.2],[-143.0,103.5],[-140.3,111.9],[-138.2,112.0],[-137.6,109.6],[-134.9,111.7],[-121.2,142.5]]],"calles":[["AV. LAS HERAS",-11.6,171.5,-20.2],["JUNCAL",-137.7,-189.8,-32.4],["J. SALGUERO",-212.5,33.4,-102.2],["AV. CNEL. DÍAZ",87.4,-133.4,-119.4]]};
+  // 4 puntos de visualización repartidos por el parque (posiciones fijas, sin caminos)
+  (() => {
+    const pq = PQ.parque.reduce((a, b) => b.length > a.length ? b : a);
+    const cx = pq.reduce((t, p) => t + p[0], 0)/pq.length, cy = pq.reduce((t, p) => t + p[1], 0)/pq.length;
+    const dentro = (x, y) => { let c = false; for (let i = 0, j = pq.length - 1; i < pq.length; j = i++){
+      const [xi, yi] = pq[i], [xj, yj] = pq[j]; if ((yi > y) !== (yj > y) && x < (xj - xi)*(y - yi)/(yj - yi) + xi) c = !c; } return c; };
+    // ángulo y fracción del radio de cada punto: a ojo, para que no queden alineados
+    PQ.puntos = [[35, .62], [110, .5], [170, .72], [235, .45], [305, .6]].map(([a, f]) => {
+      const r = a*Math.PI/180; let k = 1, best = null;
+      for (let d = 10; d < 400; d += 5){ const x = cx + Math.cos(r)*d, y = cy + Math.sin(r)*d; if (dentro(x, y)) best = d; else if (best) break; }
+      const d = (best || 150)*f; return [Math.round(cx + Math.cos(r)*d), Math.round(cy + Math.sin(r)*d)];
+    });
+  })();
+  const capaGirar = document.getElementById("girar");
+  // después de "girá el teléfono" va el video: cuando el celu se pone horizontal, al tocar la pantalla o solo a los 2,6 s
+  const capaVideo = document.getElementById("rc-video"), vid = capaVideo.querySelector("video");
+  let tVideo = null;
+  function ajustarVideo(){
+    const app = document.getElementById("app"), W = app.clientWidth, H = app.clientHeight, g = H > W;
+    capaVideo.classList.toggle("girado", g);
+    vid.style.width = (g ? H : W) + "px"; vid.style.height = (g ? W : H) + "px";
+  }
+  function abrirVideo(){
+    if (capaGirar.hidden) return;
+    clearTimeout(tVideo); tVideo = null;
+    capaGirar.hidden = true; capaVideo.hidden = false; ajustarVideo();
+    vid.currentTime = 0;
+    vid.play().catch(() => { vid.muted = true; vid.play().catch(() => {}); });
+  }
+  function cerrarVideo(){ vid.pause(); capaVideo.hidden = true; }
+  function abrirGirar(n){
+    document.getElementById("girar-s").textContent = "para visualizar el punto " + n; capaGirar.hidden = false;
+    // el toque en "visualizar" habilita el sonido del video para después
+    vid.muted = false; const p = vid.play(); if (p) p.then(() => { if (capaVideo.hidden) vid.pause(); }).catch(() => {});
+    clearTimeout(tVideo); tVideo = setTimeout(abrirVideo, 2600);
+  }
+  capaGirar.querySelector(".girar-x").addEventListener("click", e => { e.stopPropagation(); clearTimeout(tVideo); tVideo = null; capaGirar.hidden = true; });
+  capaGirar.addEventListener("click", e => { if (!e.target.closest(".girar-x")) abrirVideo(); });
+  capaVideo.querySelector(".girar-x").addEventListener("click", cerrarVideo);
+  vid.addEventListener("ended", cerrarVideo);
+  addEventListener("resize", () => {
+    if (!capaGirar.hidden && innerWidth > innerHeight) abrirVideo();
+    if (!capaVideo.hidden) ajustarVideo();
+  });
+  const rcDentro = (x, y) => { const pq = PQ.parque.reduce((a, b) => b.length > a.length ? b : a); let c = false;
+    for (let i = 0, j = pq.length - 1; i < pq.length; j = i++){ const [xi, yi] = pq[i], [xj, yj] = pq[j];
+      if ((yi > y) !== (yj > y) && x < (xj - xi)*(y - yi)/(yj - yi) + xi) c = !c; } return c; };
+  document.getElementById("rc-card").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    const n = +b.dataset.n;
+    if (n) { window.__marcarVisita("penitenciaria-nacional", n - 1); abrirGirar(n); }
+  });
+  // habitáculo: rosa, cerca de la esquina de arriba a la derecha, junto a las entradas de Av. Las Heras (como en la web)
+  PQ.hab = (() => {
+    const pq = PQ.parque.reduce((a, b) => b.length > a.length ? b : a);
+    const cx = pq.reduce((t, p) => t + p[0], 0)/pq.length, cy = pq.reduce((t, p) => t + p[1], 0)/pq.length;
+    const r = 62*Math.PI/180; let best = 150;
+    for (let d = 10; d < 400; d += 5){ const x = cx + Math.cos(r)*d, y = cy + Math.sin(r)*d; if (rcDentro(x, y)) best = d; else if (best > 10) break; }
+    return [Math.round(cx + Math.cos(r)*best*.8), Math.round(cy + Math.sin(r)*best*.8)];
+  })();
+  const RADIO = 70;                       // a menos de 70 m un punto aparece
+  const OBE = {lat:-34.603722, lng:-58.381592}, MLAT = 111320, MLNG = 111320*Math.cos(OBE.lat*Math.PI/180);
+  const rcSvg = document.getElementById("rc-svg");
+  let vista = {x:-45, y:-30, s:1.05};        // centro de la vista (m) y escala (px por metro)
+  let yo = {x:-200, y:-95, acc:0, sim:true}, motivo = "";
+  let mundo, capaRuta, capaPts, capaYo, capaTxt, capaHab;
+
+  // red de caminos: vértices unidos entre sí y en los cruces
+  const NODOS = [], ADY = [];
+  PQ.caminos.forEach(c => c.forEach((p, i) => {
+    const k = NODOS.push(p) - 1; ADY[k] = [];
+    if (i){ ADY[k].push(k-1); ADY[k-1].push(k); }
+  }));
+  for (let a = 0; a < NODOS.length; a++) for (let b = a + 1; b < NODOS.length; b++)
+    if (Math.hypot(NODOS[a][0]-NODOS[b][0], NODOS[a][1]-NODOS[b][1]) < 9 && !ADY[a].includes(b)){ ADY[a].push(b); ADY[b].push(a); }
+  const masCerca = p => { let m = 0, d = Infinity; NODOS.forEach((q, i) => { const e = Math.hypot(q[0]-p[0], q[1]-p[1]); if (e < d){ d = e; m = i; } }); return m; };
+  function ruta(desde, hasta){
+    const a = masCerca(desde), b = masCerca(hasta), dist = NODOS.map(() => Infinity), prev = [];
+    dist[a] = 0; const abiertos = new Set([a]);
+    while (abiertos.size){
+      let u = -1; abiertos.forEach(n => { if (u < 0 || dist[n] < dist[u]) u = n; }); abiertos.delete(u);
+      if (u === b) break;
+      ADY[u].forEach(v => { const nd = dist[u] + Math.hypot(NODOS[u][0]-NODOS[v][0], NODOS[u][1]-NODOS[v][1]);
+        if (nd < dist[v]){ dist[v] = nd; prev[v] = u; abiertos.add(v); } });
+    }
+    const camino = [hasta]; for (let n = b; n !== undefined; n = prev[n]){ camino.push(NODOS[n]); if (n === a) break; }
+    camino.push(desde);
+    return {pts:camino.reverse(), largo:dist[b] + Math.hypot(...[0,1].map(k => NODOS[a][k]-desde[k])) + Math.hypot(...[0,1].map(k => NODOS[b][k]-hasta[k]))};
+  }
+
+  const aPx = (x, y) => { const r = rcSvg.getBoundingClientRect(); return [r.width/2 + vista.s*(x - vista.x), r.height/2 - vista.s*(y - vista.y)]; };
+  const aM = (px, py) => { const r = rcSvg.getBoundingClientRect(); return [vista.x + (px - r.width/2)/vista.s, vista.y - (py - r.height/2)/vista.s]; };
+  const d2 = (p, q) => Math.hypot(p[0]-q[0], p[1]-q[1]);
+  const poly = (pp, cls, padre) => el("polygon", {class:cls, points:pp.map(p => p.join(",")).join(" ")}, padre);
+  const linea = (pp, cls, padre) => el("polyline", {class:cls, points:pp.map(p => p.join(",")).join(" ")}, padre);
+
+  function armarMapa(){
+    rcSvg.innerHTML = "";
+    mundo = el("g", {}, rcSvg);
+    PQ.manzanas.forEach(p => poly(p, "mz", mundo));
+    PQ.parque.forEach(p => poly(p, "pq", mundo));
+    PQ.edificios.forEach(p => poly(p, "ed", mundo));
+    capaRuta = el("g", {}, mundo);
+    capaTxt = el("g", {}, rcSvg); capaHab = el("g", {}, rcSvg); capaPts = el("g", {}, rcSvg); capaYo = el("g", {}, rcSvg);
+  }
+  let visibles = "";
+  function pintarRecorrido(){
+    if (!mundo) armarMapa();
+    const r = rcSvg.getBoundingClientRect();
+    mundo.setAttribute("transform", `matrix(${vista.s},0,0,${-vista.s},${r.width/2 - vista.s*vista.x},${r.height/2 + vista.s*vista.y})`);
+    // nombres de calles: siempre derechos y del mismo tamaño
+    capaTxt.innerHTML = "";
+    PQ.calles.forEach(([t, x, y, a]) => {
+      const [px, py] = aPx(x, y); let ang = -a; if (ang > 90) ang -= 180; if (ang < -90) ang += 180;
+      const e = el("text", {class:"calle", x:px, y:py, "text-anchor":"middle", "dominant-baseline":"central", transform:`rotate(${ang} ${px} ${py})`}, capaTxt);
+      e.textContent = t;
+    });
+    // habitáculo
+    capaHab.innerHTML = "";
+    { const [hx, hy] = aPx(PQ.hab[0], PQ.hab[1]);
+      const g = el("g", {class:"hab-pin", role:"button", tabindex:"0", "aria-label":"Habitáculo: ver cronograma"}, capaHab);
+      el("rect", {x:hx - 15, y:hy - 15, width:30, height:30}, g);
+      const t = el("text", {x:hx, y:hy - 37, "text-anchor":"middle", "dominant-baseline":"central"}, g); t.textContent = "HABITÁCULO";
+      const t2 = el("text", {class:"sub", x:hx, y:hy - 24, "text-anchor":"middle", "dominant-baseline":"central"}, g); t2.textContent = "noviembre";
+      g.addEventListener("click", () => ir("habitaculo", true)); }
+    // puntos: solo los cercanos; el más cercano es el recomendado
+    const cerca = PQ.puntos.map((p, i) => ({p, i, d:d2(p, [yo.x, yo.y])})).sort((a, b) => a.d - b.d);
+    // se ven siempre todos; el más cercano es el recomendado (si está a menos de RADIO se marca como "cerca")
+    const enRadio = cerca, rec = cerca[0];
+    const clave = enRadio.map(c => c.i).join(",") + "|" + (rec ? rec.i : "");
+    if (clave !== visibles){ capaPts.innerHTML = ""; visibles = clave;
+      enRadio.forEach(c => { const g = el("g", {class:"pv" + (c === rec ? " rec" : ""), "data-i":c.i}, capaPts);
+        el("rect", {width:16, height:16, x:-8, y:-8}, g); const t = el("text", {x:13, y:1, "dominant-baseline":"central"}, g); t.textContent = c.i + 1; }); }
+    capaPts.querySelectorAll(".pv").forEach(g => { const p = PQ.puntos[+g.dataset.i], [px, py] = aPx(p[0], p[1]);
+      g.firstChild.setAttribute("x", px - 8); g.firstChild.setAttribute("y", py - 8); g.lastChild.setAttribute("x", px + 13); g.lastChild.setAttribute("y", py); });
+    // ruta por los caminos hasta el recomendado
+    capaRuta.innerHTML = "";
+    let rt = null;
+    if (rec){ rt = {pts:[[yo.x, yo.y], rec.p], largo:rec.d}; linea(rt.pts, "ruta", capaRuta); }
+    // vos
+    capaYo.innerHTML = "";
+    const [yx, yy] = aPx(yo.x, yo.y);
+    const g = el("g", {class:"yo" + (yo.sim ? " sim" : "")}, capaYo);
+    if (yo.acc) el("circle", {class:"halo", cx:yx, cy:yy, r:Math.max(14, yo.acc*vista.s)}, g);
+    else el("circle", {class:"halo", cx:yx, cy:yy, r:18}, g);
+    el("circle", {class:"punto", cx:yx, cy:yy, r:8}, g);
+    // tarjeta
+    const card = document.getElementById("rc-card");
+    if (rec){
+      const m = Math.round(rt.largo/5)*5;
+      card.innerHTML = `<b>Punto de visualización ${rec.i + 1}</b><span class="dist">a ${m} m de vos</span>` +
+        (enRadio.length > 1 ? `<br>Después: ${enRadio.slice(1, 3).map(c => "punto " + (c.i + 1) + " (" + Math.round(c.d/5)*5 + " m)").join(", ")}` : "") +
+        `<button type="button" data-n="${rec.i + 1}">Visualizar</button>`;
+    } else {
+      const m = Math.round(cerca[0].d/10)*10;
+      card.innerHTML = `<b>Recorré el parque</b>Los puntos de visualización aparecen cuando estás cerca. <span class="dist">El más próximo está a ${m} m.</span>`;
+    }
+    document.getElementById("rc-fuente").textContent = yo.sim ? motivo : "Usando tu ubicación";
+    // visita: estar dentro del parque (o a menos de 30 m de un punto, que cuenta como visto)
+    if (rcDentro(yo.x, yo.y)) window.__marcarVisita("penitenciaria-nacional");
+    if (rec && rec.d < 30) window.__marcarVisita("penitenciaria-nacional", rec.i);
+  }
+
+  // ubicación real; si no hay permiso o estás lejos del parque, se simula y podés arrastrar el punto azul
+  let vigia = null;
+  function ubicar(){
+    if (vigia !== null) return;
+    const simular = m => { yo.sim = true; motivo = m; pintarRecorrido(); };
+    simular("Ubicación simulada · arrastrá el punto azul");
+    if (!navigator.geolocation){ simular("Sin acceso a la ubicación · arrastrá el punto azul para simular"); return; }
+    try {
+      vigia = navigator.geolocation.watchPosition(pos => {
+        const x = (pos.coords.longitude - OBE.lng)*MLNG - PQ.centro[0], y = (pos.coords.latitude - OBE.lat)*MLAT - PQ.centro[1];
+        if (Math.hypot(x, y) > 800){ simular("Estás lejos del parque · ubicación simulada, arrastrá el punto azul"); return; }
+        const primera = yo.sim;
+        yo = {x, y, acc:pos.coords.accuracy || 0, sim:false};
+        if (primera){ vista.x = x; vista.y = y; }
+        pintarRecorrido();
+      }, () => simular("Sin permiso de ubicación · arrastrá el punto azul para simular"), {enableHighAccuracy:true, maximumAge:5000});
+    } catch(e){ simular("Sin acceso a la ubicación · arrastrá el punto azul para simular"); }
+  }
+
+  // mover (un dedo o mouse), zoom (dos dedos o rueda); en simulación el punto azul se arrastra
+  const toques = new Map(); let gesto = null;
+  rcSvg.addEventListener("pointerdown", e => {
+    rcSvg.setPointerCapture(e.pointerId); toques.set(e.pointerId, [e.offsetX, e.offsetY]);
+    const [yx, yy] = aPx(yo.x, yo.y);
+    if (toques.size === 1) gesto = {tipo: yo.sim && Math.hypot(e.offsetX - yx, e.offsetY - yy) < 30 ? "yo" : "mover", x:e.offsetX, y:e.offsetY, v:{...vista}};
+    else if (toques.size === 2){ const [a, b] = [...toques.values()]; gesto = {tipo:"zoom", d:Math.hypot(a[0]-b[0], a[1]-b[1]), c:aM((a[0]+b[0])/2, (a[1]+b[1])/2), v:{...vista}}; }
+    rcSvg.classList.add("arrastra");
+  });
+  rcSvg.addEventListener("pointermove", e => {
+    if (!toques.has(e.pointerId) || !gesto) return;
+    toques.set(e.pointerId, [e.offsetX, e.offsetY]);
+    if (gesto.tipo === "mover"){ vista.x = gesto.v.x - (e.offsetX - gesto.x)/vista.s; vista.y = gesto.v.y + (e.offsetY - gesto.y)/vista.s; }
+    else if (gesto.tipo === "yo"){ const [x, y] = aM(e.offsetX, e.offsetY); yo.x = x; yo.y = y; }
+    else if (gesto.tipo === "zoom" && toques.size === 2){
+      const [a, b] = [...toques.values()], s = Math.min(8, Math.max(.5, gesto.v.s*Math.hypot(a[0]-b[0], a[1]-b[1])/gesto.d));
+      vista.s = s; const m = aM((a[0]+b[0])/2, (a[1]+b[1])/2); vista.x += gesto.c[0] - m[0]; vista.y += gesto.c[1] - m[1];
+    }
+    pintarRecorrido();
+  });
+  const soltar = e => { toques.delete(e.pointerId); if (!toques.size){ gesto = null; rcSvg.classList.remove("arrastra"); }
+    else if (toques.size === 1){ const [p] = [...toques.values()]; gesto = {tipo:"mover", x:p[0], y:p[1], v:{...vista}}; } };
+  rcSvg.addEventListener("pointerup", soltar); rcSvg.addEventListener("pointercancel", soltar);
+  rcSvg.addEventListener("wheel", e => { e.preventDefault();
+    const c = aM(e.offsetX, e.offsetY); vista.s = Math.min(8, Math.max(.5, vista.s*Math.exp(-e.deltaY*0.0015)));
+    const m = aM(e.offsetX, e.offsetY); vista.x += c[0] - m[0]; vista.y += c[1] - m[1]; pintarRecorrido(); }, {passive:false});
+  document.getElementById("rc-centrar").addEventListener("click", () => { vista.x = yo.x; vista.y = yo.y; vista.s = Math.max(vista.s, 1.6); pintarRecorrido(); });
+
+
+  /* ---------- mapa: three.js y los datos se cargan la primera vez que entrás ---------- */
+  let mapaEstado = 0;
+  function cargarScript(src){ return new Promise((ok, mal) => { const t = document.createElement("script"); t.src = src; t.onload = ok; t.onerror = mal; document.head.appendChild(t); }); }
+  function cargarMapa(){
+    if (mapaEstado === 2){ window.__mapaActivar && window.__mapaActivar(); return; }
+    if (mapaEstado === 1) return;
+    mapaEstado = 1;
+    const T = "https://cdn.jsdelivr.net/npm/three@0.128.0/";
+    cargarScript(T + "build/three.min.js")
+      .then(() => Promise.all([cargarScript(T + "examples/js/controls/OrbitControls.js"), cargarScript(T + "examples/js/utils/BufferGeometryUtils.js"), cargarScript("mapa-data.js")]))
+      .then(() => cargarScript("mapa.js"))
+      .then(() => { mapaEstado = 2; const c = document.getElementById("mapa-cargando"); if (c) c.remove(); })
+      .catch(() => { mapaEstado = 0; document.getElementById("mapa-cargando").textContent = "no se pudo cargar el mapa"; });
+  }
+  document.querySelectorAll("#tabbar button[data-go]").forEach(b => b.addEventListener("click", () => {
+    if (b.dataset.go === "inicio"){ t0 = null; draw(); }
+    ir(b.dataset.go);
+  }));
+
+  /* ---------- celular o compu ---------- */
+  function fit(){
+    const desk = matchMedia("(min-width: 600px) and (pointer: fine)").matches;
+    document.body.classList.toggle("desk", desk);
+    if (desk){
+      const k = Math.min(1, (innerHeight - 60)/FH, (innerWidth - 60)/FW);
+      document.documentElement.style.setProperty("--k", k);
+    }
+    draw();
+    if (PANTALLAS[actual]) drawLista(actual);
+    if (actual === "recorrido") pintarRecorrido();
+
+  }
+  addEventListener("resize", fit);
+  fit();
+})();
+</script>
+</body>
+</html>
